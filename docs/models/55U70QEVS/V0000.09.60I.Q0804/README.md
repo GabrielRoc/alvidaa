@@ -1,94 +1,88 @@
-# 55U70QEVS / V0000.09.60I.Q0804 — preflight verified, root not attempted (MTK9655, EU_A/PRT)
+# 55U70QEVS / V0000.09.60I.Q0804 — root achieved + boot-persistent (MTK9655, EU_A/PRT)
 
-**Status:** 2026-12-13, owner's own unit. Lane 1 launcher working. The root
-chain's primitives (vowOS bridge, fetcher write into `/APPS`, superwatch
-socket liveness) verified read-only / benign on-device. The chain itself was
-**not armed**; root remains untested on this unit.
+**Status:** 2026-12-13, owner's own unit. Lane 1 launcher working; root SSH
+(key-only Dropbear on 8008) achieved via the 100U7Q-family chain and
+**boot persistence verified across a real cold reboot** (re_sshd autostart
+service re-arms ~45 s into boot).
 
 > **Applies to `55U70QEVS` (serial type `55U7QE`; SSDP stub modelName
 > `55U7QE`) running `V0000.09.60I.Q0804`, MediaTek MTK9655 with aarch64
 > native userland, VIDAA U09.60, region `EU_A` country `PRT`.** The same
-> firmware string is documented root-achieved on the 65-inch sibling
-> [65U70QEVS](../../65U70QEVS/V0000.09.60I.Q0804/README.md); this guide claims
-> only the primitives verified on this unit on 2026-12-13, not the landing.
+> firmware string is documented on the 65-inch sibling
+> [65U70QEVS](../../65U70QEVS/V0000.09.60I.Q0804/README.md); this unit adds
+> the 55" board to that verified set, with the `fill_passwd` build requirement
+> (see findings/02).
 
-> **Contributed by the unit owner (own device, own LAN).** The probe pages
-> were reconstructed from the sibling model's findings, because the one-off
-> probe HTML of those sessions is intentionally not committed (PR policy:
-> docs + JSON only).
+> **Contributed by [@crazz](https://github.com/crazz) (unit owner, own LAN).**
+> Probe pages reconstructed from sibling findings; wire formats from
+> `tools/u7q/`.
 
 ## What the chain rests on
 
-Architecture-level properties of this build, in dependency order. Same family
-as the [100U7Q chain](../../100U7Q/V0000.09.60I.Q0813/README.md), confirmed on
-this unit:
+Architecture-level properties of this build, in dependency order:
 
 1. **`vowOS.service.syncExecute` + `hiutils` fileRead, jailed to `/APPS`.**
-   The bridge surface is live (`WebSDK_*` absent on this build, as on the
-   sibling); reads resolve under `/APPS`. `..` traversal is documented blocked
-   on Q0804 (sibling finding 01); not re-measured on this unit.
-2. **`basic/fetcher` FaaS with ungated `fetchFile`.** Arbitrary file writes as
-   uid 314 to any absolute path under `/APPS` — verified on this unit with a
-   marker file + readback.
-3. **Superwatch UDS reachable from the FaaS context.** `/var/run/superwatch_socket`
-   answers from uid 314 (group 616): a deliberately invalid command id returns
-   the properly formatted `604` error, proving the daemon reads and validates
-   frames. This is the step that failed with `rc -1` on 55U67LEVS/Q0707; it is
-   green here.
-4. **aarch64 native userland.** As on 65U70QEVS (unlike the 32-bit 100U7Q),
-   any Dropbear for this board must be an aarch64 static binary.
+   `WebSDK_*` absent on this build (as on the sibling); `..` traversal blocked.
+2. **`basic/fetcher` FaaS with ungated `fetchFile`.** Arbitrary writes as
+   uid 314 under `/APPS`; FaaS modules (`sw2.js`, helpers) execute from the
+   jsservice.basic fetch dir; a FaaS `mkdirSync` helper creates dirs
+   (`fetchFile` has none).
+3. **Superwatch UDS reachable from the FaaS context.** `83`/`82` land: vendor
+   opkg installs the IPK, `postinst` runs as uid 0 with full capabilities.
+4. **aarch64 native userland → Dropbear must be aarch64 static** (zig cc
+   musl, static-pie). **Build needs BOTH patch sets:** the a6q/e7qtuk TV
+   patches (shell-check / pubkey-perms bypass) *and* the 100U7Q/65U70QEVS
+   `fill_passwd()` patch — without the latter, root's home stays `/basic` and
+   every key login is silently rejected (findings/02).
+5. **serviceManager autostart.** `services/serviceList.json` +
+   `services/re_sshd/` (uid 314 at boot) re-arms Dropbear via superwatch
+   ~15 s into boot; verified across a cold reboot (findings/03).
 
 ## What was measured
 
 | Claim | Evidence | Source |
 | --- | --- | --- |
-| Fingerprint: model 55U70QEVS, serial type 55U7QE, FW V0000.09.60I.Q0804, MTK9655, U09.60, EU_A/PRT, Chromium 111 aarch64 | verified | [findings/00](findings/00-fingerprint.md) |
-| `vowOS.service.syncExecute` present; FaaS tree `pkgs/tv.vidaa.jsservice.basic/CHA/functions/fetch/` exists | verified | [findings/01](findings/01-preflight.md) |
-| fetcher start (WS 9888) + `fetchFile` write into `/APPS` + readback exact match | verified | [findings/01](findings/01-preflight.md) |
-| `sw2.js` placed into the FaaS fetch dir (chain step 2) | verified | [findings/01](findings/01-preflight.md) |
-| Superwatch socket alive: invalid id `999:999:999` → formatted `604` | verified | [findings/01](findings/01-preflight.md) |
-| Lane 1 launcher working (owner's external server, MQTT 36669 pairing) | verified | owner report, 2026-12-13 |
-| Superwatch `83`+`82` install lands; `postinst` runs as uid 0; SSH on 8008 | untested | not armed on this unit |
-| Boot persistence behavior of this board | untested | not armed on this unit |
+| Fingerprint constants (model/serial/FW/SoC/region/panel/UA) | verified | [findings/00](findings/00-fingerprint.md) |
+| vowOS present; FaaS tree layout matches sibling | verified | [findings/01](findings/01-preflight.md) |
+| fetcher write into `/APPS` + readback; sw2 placement | verified | [findings/01](findings/01-preflight.md) |
+| Superwatch 83+82 land; postinst uid 0, CapEff full | verified | [findings/02](findings/02-root-ssh.md) |
+| Key-only SSH on 8008 as root (aarch64 static Dropbear 2026.94) | verified | [findings/02](findings/02-root-ssh.md) |
+| Boot persistence: re_sshd arms Dropbear ~45 s into a cold reboot | verified | [findings/03](findings/03-boot-persistence.md) |
+| Lane 1 launcher + MQTT pairing (owner's external server) | verified | owner report |
+| `..` traversal outside `/APPS` | blocked (sibling-documented on Q0804; not re-measured) | [65U70QEVS finding 01](../../65U70QEVS/V0000.09.60I.Q0804/findings/01-recon-surface.md) |
 
 ## What this guide includes and leaves out
 
 | Included | Left out |
 | --- | --- |
 | the fingerprint and firmware constants | working payloads |
-| the chain at the architecture level | the exact install command sequence |
-| the preflight measurements and their residual state | key material, tokens, certificates |
-| the teardown path for the preflight residuals | vendor binaries |
+| the chain at the architecture level + the fill_passwd trap | the exact install command sequence (tools/u7q) |
+| the evidence for each claim | key material, tokens, certificates |
+| the teardown path | vendor binaries |
 
-The line falls where it does because this unit stopped at the primitives: the
-install sequence lives in the sibling guides and [tools/u7q/](../../../../tools/u7q/README.md),
-and nothing was armed here to describe.
+The line falls where it does because the install sequence lives in
+[tools/u7q/](../../../../tools/u7q/README.md) and the sibling guides; this
+guide's value is the 55" board confirmation plus the build trap.
 
 ## Teardown
 
-Nothing was armed. Residual state from the preflight, all inside `/APPS`
-(uid-314 user space):
-
-- `/APPS/.alvidaa-write-test` — marker file (overwritable; no delete API used).
-- `/APPS/pkgs/tv.vidaa.jsservice.basic/CHA/functions/fetch/sw2.js` — the
-  chain's helper module, inert until triggered.
-
-If the chain is armed in future: superwatch `83` uninstall plus the operator
-checklist in the [100U7Q README](../../100U7Q/V0000.09.60I.Q0813/README.md#rollback)
-(`83` removes package + data files, not every `postinst` side effect).
+Persistence off: `cp services/serviceList.json.bak serviceList.json`,
+`rm -rf services/re_sshd/`, reboot.
+Full cleanup: superwatch `83` uninstall + remove `/APPS/.re_sshd`,
+`/APPS/installer.ipk`, `/APPS/shell`, the preflight residuals
+(`.alvidaa-write-test`, helper modules), then reboot.
+An OTA update will also remove root (and may patch the gates).
 
 ## Open items
 
-- Arm the chain on this unit: needs an aarch64 static Dropbear build and the
-  operator's SSH public key (`tools/u7q/scripts/make_installer.py`).
-- Verify `83`+`82` land and `postinst` reaches uid 0 on this board.
-- Determine boot persistence on the 55" board (sibling 65" is persistent via
-  the `re_sshd` service; 100U7Q is not).
+- OTA freeze decision (PSIRT fixes are shipping; an OTA removes root).
+- Lane 3 native Home not attempted on this unit.
+- Parental PIN / Ethernet / BT edges: untested (as on sibling).
 
 ## Cross-reference
 
 - Related guides: [65U70QEVS / Q0804](../../65U70QEVS/V0000.09.60I.Q0804/README.md)
   · [100U7Q / Q0813](../../100U7Q/V0000.09.60I.Q0813/README.md) ·
-  [55U67LEVS / Q0707](../../55U67LEVS/V0000.09.60A.Q0707/README.md) (the documented superwatch failure point)
+  [55U67LEVS / Q0707](../../55U67LEVS/V0000.09.60A.Q0707/README.md)
 - Method catalogue: [EXPLOITS.md](https://github.com/carteakey/alvidaa/blob/main/docs/research/EXPLOITS.md)
 - Publication policy: [DISCLOSURE.md](https://github.com/carteakey/alvidaa/blob/main/docs/DISCLOSURE.md)

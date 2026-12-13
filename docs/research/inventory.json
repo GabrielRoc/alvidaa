@@ -1303,15 +1303,15 @@
         "identity_gate": "untested",
         "euladpp_untar": "untested",
         "devtools_forge": "untested",
-        "root": "untested",
-        "notes": "Owner's unit, 2026-12-13. Guide docs/models/55U70QEVS/V0000.09.60I.Q0804/. Same firmware string and SoC as 65U70QEVS (root achieved there, 100U7Q chain). Lane 1 launcher + MQTT pairing working on owner's external server. Read-only fingerprint: model 55U70QEVS, serial type 55U7QE, FW V0000.09.60I.Q0804, MTK9655 aarch64, U09.60, EU_A/PRT, Chromium 111 WebExplorer/3.0.5; SSDP :3366 dd.xml stub (modelName 55U7QE, no transport_protocol); TCP 36669 open, 22/2222/8008 closed. Preflight (findings/01): vowOS present; fetcher start over WS 9888; fetchFile wrote marker into /APPS + byte-exact readback (uid 314); sw2.js placed into jsservice.basic CHA fetch dir; superwatch invalid-id probe returned formatted 604 (socket alive, gate open — the 55U67LEVS/Q0707 failure point). Chain NOT armed; root untested; aarch64 static Dropbear required if armed (native aarch64 userland)."
+        "root": "achieved",
+        "notes": "Owner's unit, 2026-12-13. Guide docs/models/55U70QEVS/V0000.09.60I.Q0804/. Same firmware string and SoC as 65U70QEVS (100U7Q chain). Lane 1 launcher + MQTT pairing working. Root ACHIEVED and BOOT-PERSISTENT: fetcher write (uid 314) + sw2 + superwatch 83/82 -> postinst uid 0 (CapEff 000001ffffffffff) -> key-only aarch64 static-pie Dropbear 2026.94 (zig cc musl) on 8008; build REQUIRES the fill_passwd patch on top of the a6q patch set (without it root's home stays /basic and every key login is rejected). Boot persistence via re_sshd serviceList autostart (deployed over the fetcher lane, no SSH): cold reboot verified 2026-12-13, re-armed ~45 s into boot (90:0/91:0, ARMED). Fingerprint: model 55U70QEVS, serial type 55U7QE, EU_A/PRT, Chromium 111 aarch64; SSDP :3366 dd.xml stub, no transport_protocol."
       },
       "capability_detail": {
         "pairing": "RemoteNow MQTT 36669, cert + token auth via owner's external Lane 1 server.",
         "launcher": "Lane 1 operational on owner's server (/api/open page delivery verified).",
         "file_bridge_traversal": "vowOS/hiutils fileRead works inside /APPS (FaaS tree readable); .. jail documented on Q0804 (sibling finding 01), not re-measured here.",
         "file_bridge_write": "basic/fetcher fetchFile writes as uid 314 into /APPS; marker write + readback verified on this unit.",
-        "root": "Preflight green 2026-12-13 (fetcher write + sw2 placement + superwatch 604 probe); 83/82 install not armed; root untested."
+        "root": "Key-only SSH root on 8008, boot-persistent via re_sshd autostart (verified cold reboot 2026-12-13). Dropbear 2026.94 aarch64 static-pie (zig cc musl); fill_passwd patch mandatory. Teardown: serviceList.json.bak + rm service + 83 uninstall + rm /APPS/.re_sshd."
       }
     }
   ]

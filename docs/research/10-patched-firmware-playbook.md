@@ -52,7 +52,7 @@
 | V0000.09.09R.Q0107 (VS1140FE2_0407 (Toshiba-Vestel, brand tve), EU (tve)) | Novatek NT72690 (aarch64 kernel, armhf userland) | open | open | n-a | untested | achieved | [@jasimancas](https://github.com/jasimancas) |
 | V0000.09.60L.Q0623 (43Q60QUV) (43Q60QUV (retail 43Q6QV), BRA / AM) | MediaTek MTK9603 (opkg arch mtk9603; device tree mt5896 / mt5873, armv7l) | open | gated | working | untested | achieved | [@lhenr1que](https://github.com/lhenr1que) |
 | V0000.09.60W.Q0612 (43E70QEVS) (43E70QEVS (retail 43Q6Q), IND / EM_C) | MediaTek MTK9603 | untested | blocked | untested | untested | untested | [@SayanthD](https://github.com/SayanthD) |
-| V0000.09.60I.Q0804 (55U70QEVS) (55U70QEVS (serial type 55U7QE), EU_A (PRT)) | MediaTek MTK9655 (aarch64 native) | open | open | untested | untested | untested | [@crazz](https://github.com/crazz) |
+| V0000.09.60I.Q0804 (55U70QEVS) (55U70QEVS (serial type 55U7QE), EU_A (PRT)) | MediaTek MTK9655 (aarch64 native) | open | open | untested | untested | achieved | [@crazz](https://github.com/crazz) |
 <!-- INVENTORY:END -->
 
 **Read of the table:** the July EU_A reporter observed `fileWrite` rejected

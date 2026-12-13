@@ -215,7 +215,7 @@ Compact scan — model / firmware / launcher / root / reporter. The full table w
 | VS1140FE2_0407 | V0000.09.09R.Q0107 | untested | achieved | [@jasimancas](https://github.com/jasimancas) |
 | 43Q60QUV | V0000.09.60L.Q0623 (43Q60QUV) | working | achieved | [@lhenr1que](https://github.com/lhenr1que) |
 | 43E70QEVS | V0000.09.60W.Q0612 (43E70QEVS) | working | untested | [@SayanthD](https://github.com/SayanthD) |
-| 55U70QEVS | V0000.09.60I.Q0804 (55U70QEVS) | working | untested | [@crazz](https://github.com/crazz) |
+| 55U70QEVS | V0000.09.60I.Q0804 (55U70QEVS) | working | achieved | [@crazz](https://github.com/crazz) |
 <!-- INVENTORY:END -->
 
 **Report yours by PR, not issue** — run `python3 scripts/report.py` (or add a row to [inventory.json](docs/research/inventory.json) and run `scripts/gen-inventory.py`). Model report PRs are **docs + JSON only** (`./scripts/check.sh` enforces this).

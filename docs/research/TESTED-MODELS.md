@@ -62,7 +62,7 @@ builds.
 | VS1140FE2_0407 (Toshiba-Vestel, brand tve) | EU (tve) | Novatek NT72690 (aarch64 kernel, armhf userland) | U09.09 | V0000.09.09R.Q0107 | 2140 | Chromium (armv7l) | untested | achieved | [@jasimancas](https://github.com/jasimancas) |
 | 43Q60QUV (retail 43Q6QV) | BRA / AM | MediaTek MTK9603 (opkg arch mtk9603; device tree mt5896 / mt5873, armv7l) | U09.60 | V0000.09.60L.Q0623 (43Q60QUV) | ? (SSDP M-SEARCH gave no response) | Chromium 111.5563.5.1 "Odin" (armv7l, UA VIDAA/9.0) | working | achieved | [@lhenr1que](https://github.com/lhenr1que) |
 | 43E70QEVS (retail 43Q6Q) | IND / EM_C | MediaTek MTK9603 | U09.60 | V0000.09.60W.Q0612 (43E70QEVS) | 3290 | Chromium 111.5563.5.1 "Odin" (armv7l, UA VIDAA/9.0) | working | untested | [@SayanthD](https://github.com/SayanthD) |
-| 55U70QEVS (serial type 55U7QE) | EU_A (PRT) | MediaTek MTK9655 (aarch64 native) | U09.60 | V0000.09.60I.Q0804 (55U70QEVS) | not-exposed-over-SSDP (dd.xml stub on :3366) | Chromium 111.0.0.0 "WebExplorer/3.0.5" (aarch64) | working | untested | [@crazz](https://github.com/crazz) |
+| 55U70QEVS (serial type 55U7QE) | EU_A (PRT) | MediaTek MTK9655 (aarch64 native) | U09.60 | V0000.09.60I.Q0804 (55U70QEVS) | not-exposed-over-SSDP (dd.xml stub on :3366) | Chromium 111.0.0.0 "WebExplorer/3.0.5" (aarch64) | working | achieved | [@crazz](https://github.com/crazz) |
 <!-- INVENTORY:END -->
 
 ## What each token means on each unit
@@ -289,7 +289,7 @@ never hand-edit between the markers.
 - `launcher` **working** — Lane 1 operational on owner's server (/api/open page delivery verified).
 - `file_bridge_traversal` **open** — vowOS/hiutils fileRead works inside /APPS (FaaS tree readable); .. jail documented on Q0804 (sibling finding 01), not re-measured here.
 - `file_bridge_write` **open** — basic/fetcher fetchFile writes as uid 314 into /APPS; marker write + readback verified on this unit.
-- `root` **untested** — Preflight green 2026-12-13 (fetcher write + sw2 placement + superwatch 604 probe); 83/82 install not armed; root untested.
+- `root` **achieved** — Key-only SSH root on 8008, boot-persistent via re_sshd autostart (verified cold reboot 2026-12-13). Dropbear 2026.94 aarch64 static-pie (zig cc musl); fill_passwd patch mandatory. Teardown: serviceList.json.bak + rm service + 83 uninstall + rm /APPS/.re_sshd.
 <!-- INVENTORY_DETAIL:END -->
 
 ## Community reports awaiting details
