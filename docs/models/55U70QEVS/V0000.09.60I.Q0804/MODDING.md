@@ -14,6 +14,10 @@
 - Chain: 100U7Q family via [tools/u7q/](../../../../tools/u7q/README.md);
   boot persistence via the `re_sshd` service (65U70QEVS pattern), deployed
   over the fetcher lane without SSH.
+- **OTA freeze: active on this unit** (findings/04) — `OTA_FREEZE` chain
+  REJECTs `131.189.69.51` (`ota-tv.vidaahub.com`, resolved on-unit), re-armed
+  by the postinst on every boot via re_sshd. Teardown: flush the chain, or
+  uninstall the package.
 - **Build trap:** the a6q/e7qtuk patch set alone (shell/perms bypass) yields a
   Dropbear that silently rejects every key login on this build — root's home
   stays `/basic` (read-only). Add the 100U7Q/65U70QEVS `fill_passwd()` patch
