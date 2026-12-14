@@ -157,6 +157,7 @@ Newer `09.09` / `09.60` / `09.62` builds use different paths (such as `basic/fet
 | `backends/directfb-launcher/` | Lane 4 (rooted flagship) standalone C++/GLES3 launcher, supervisor, `app.json` sideloading, and software-TV emulator |
 | `tools/launcher-host/` | Lane 3 native Home fallback (`native-alvidaa`, `Free My TV`, `deskbox-home`, rollback & verification) |
 | `tools/homebrew/` | [VIDAA Homebrew Channel](tools/homebrew/README.md) — hash-verified app tiles, binaries & daemons (`homebrew.py`), unifying with Lane 4 `app.json` & `sdl2-vidaa` |
+| `tools/vidaa-adblocker/` | On-TV static Rust DNS filter (`127.0.0.1:53`) + merged ad/telemetry blocklist tooling ([guide](tools/vidaa-adblocker/README.md)) |
 | `docs/models/<Model>/<FW>/` | **<!-- COUNT:GUIDES -->44<!-- /COUNT:GUIDES --> model- and firmware-specific guides**, evidence, and modding notes |
 | `docs/research/` | `inventory.json`, `exploits.json`, [TESTED-MODELS.md](docs/research/TESTED-MODELS.md), [EXPLOITS.md](docs/research/EXPLOITS.md), and the patched-firmware playbook |
 | `docs/launcher/` | Deployment guides, lane architecture ([LANES.md](docs/launcher/LANES.md)), and Android launcher comparisons |
