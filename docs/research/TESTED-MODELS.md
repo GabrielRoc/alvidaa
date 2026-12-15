@@ -21,7 +21,7 @@ builds.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 50A51HUV | US/CAN | MTK9602 | U09.01 | 09.01O.P0813 | 3290 | Chromium 111 "odin" | working | achieved | [@carteakey](https://github.com/carteakey) |
 | 55S7NEVS (MT9618 unit; S7N board family — same build covers 55U75LEVS / 65S7NAVS / 75S7NAVS) | EU | MTK9618 | U09.60 | 09.60X.Q0609 (2026-06) | ? | Chromium 111 | untested | achieved | [u/possibly_matt](https://reddit.com/user/possibly_matt) |
-| 55A60LEVS | EU_A | MTK9603 | U09.60 | 09.60V.Q0612 (2026-07 EU_A) | 3290 | Chromium 111.5563.5.1 | untested | blocked | [u/Affectionate-End-601](https://reddit.com/user/Affectionate-End-601) |
+| 55A60LEVS | EU_A | MTK9603 | 9.0 | 09.60V.Q0612 (2026-07 EU_A) | 3290 | Chromium 111.5563.5.1 | untested | blocked | [u/Affectionate-End-601](https://reddit.com/user/Affectionate-End-601) |
 | 43A60LEVS | EU_A (ITA) | MTK9603 | U09.60 | 09.60V.Q0612 (2026-07) | 3290 | Chromium 111 (armv7l; UA SurfMaster/7.1.10) | working | untested | [u/Wing-Tsit-Chong](https://reddit.com/user/Wing-Tsit-Chong), unit owner |
 | ? | ? | MTK9603 | 9.0 | 09.60V.Q0612 (build date unconfirmed) | ? | ? | untested | untested | [u/____dls](https://reddit.com/user/____dls) |
 | 65U8HAU (65E83GAVT, serial type 65U8H / intl 65U8HQ) | AU (EM_C / AUS, SSDP region 0) | MTK9900 (aarch64) | U06.29 | V0000.06.29X.P0813 (AU) | 3160 | Chrome 88.0.4324.182 (Linux aarch64, Odin) | working | blocked | [@MewX](https://github.com/MewX) |
@@ -62,6 +62,8 @@ builds.
 | VS1140FE2_0407 (Toshiba-Vestel, brand tve) | EU (tve) | Novatek NT72690 (aarch64 kernel, armhf userland) | U09.09 | V0000.09.09R.Q0107 | 2140 | Chromium (armv7l) | untested | achieved | [@jasimancas](https://github.com/jasimancas) |
 | 43Q60QUV (retail 43Q6QV) | BRA / AM | MediaTek MTK9603 (opkg arch mtk9603; device tree mt5896 / mt5873, armv7l) | U09.60 | V0000.09.60L.Q0623 (43Q60QUV) | ? (SSDP M-SEARCH gave no response) | Chromium 111.5563.5.1 "Odin" (armv7l, UA VIDAA/9.0) | working | achieved | [@lhenr1que](https://github.com/lhenr1que) |
 | 43E70QEVS (retail 43Q6Q) | IND / EM_C | MediaTek MTK9603 | U09.60 | V0000.09.60W.Q0612 (43E70QEVS) | 3290 | Chromium 111.5563.5.1 "Odin" (armv7l, UA VIDAA/9.0) | working | untested | [@SayanthD](https://github.com/SayanthD) |
+| 55U70QEVS (serial type 55U7QE) | EU_A (PRT) | MediaTek MTK9655 (aarch64 native) | U09.60 | V0000.09.60I.Q0804 (55U70QEVS) | not-exposed-over-SSDP (dd.xml stub on :3366) | Chromium 111.0.0.0 "WebExplorer/3.0.5" (aarch64) | working | achieved | [@crazz](https://github.com/crazz) |
+| 55A56FEVS | FR | NT72671D | U06.12 | V0000.06.12K.N1213 | ? | ? | blocked | untested | [@Bakanda07](https://github.com/Bakanda07) |
 <!-- INVENTORY:END -->
 
 ## What each token means on each unit
@@ -285,6 +287,13 @@ never hand-edit between the markers.
 - `euladpp_untar` **untested** — Not tested on this unit.
 - `devtools_forge` **untested** — Not tested on this unit.
 - `root` **achieved** — basic/fetcher fetchFile writes as uid 314; /var/run/superwatch_socket (group 616) accepts uninstall/install from uid 314 and refuses uid 0; the IPK postinst runs as uid 0 (CapEff 000001ffffffffff). Channels: static ARMv7 Dropbear on 2222 (key-only) and Node/phoenix TCP shell on 8008. Persistence: resvc service in tv.vidaa.jsservice.basic/CHA/services re-arms 83/82 at every boot; observed across software reboots, not a mains cycle. Package Architecture must be mtk9603.
+
+**55U70QEVS (serial type 55U7QE) — V0000.09.60I.Q0804 (55U70QEVS)**
+- `pairing` **working** — RemoteNow MQTT 36669, cert + token auth via owner's external Lane 1 server.
+- `launcher` **working** — Lane 1 operational on owner's server (/api/open page delivery verified).
+- `file_bridge_traversal` **open** — vowOS/hiutils fileRead works inside /APPS (FaaS tree readable); .. jail documented on Q0804 (sibling finding 01), not re-measured here.
+- `file_bridge_write` **open** — basic/fetcher fetchFile writes as uid 314 into /APPS; marker write + readback verified on this unit.
+- `root` **achieved** — Key-only SSH root on 8008, boot-persistent via re_sshd autostart (verified cold reboot 2026-12-13). Dropbear 2026.94 aarch64 static-pie (zig cc musl); fill_passwd patch mandatory. Teardown: serviceList.json.bak + rm service + 83 uninstall + rm /APPS/.re_sshd.
 <!-- INVENTORY_DETAIL:END -->
 
 ## Community reports awaiting details
@@ -341,4 +350,3 @@ vocabulary token in `inventory.json`; the prose goes in that row's
 The launcher column depends only on the firmware generation; the root
 column is where SoC and board revisions bite. A ❌ with a note is as
 valuable as a ✅.
-
