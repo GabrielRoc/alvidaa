@@ -22,7 +22,7 @@ builds.
 | 50A51HUV | US/CAN | MTK9602 | U09.01 | 09.01O.P0813 | 3290 | Chromium 111 "odin" | working | achieved | [@carteakey](https://github.com/carteakey) |
 | 55S7NEVS (MT9618 unit; S7N board family — same build covers 55U75LEVS / 65S7NAVS / 75S7NAVS) | EU | MTK9618 | U09.60 | 09.60X.Q0609 (2026-06) | ? | Chromium 111 | untested | achieved | [u/possibly_matt](https://reddit.com/user/possibly_matt) |
 | 55A60LEVS | EU_A | MTK9603 | 9.0 | 09.60V.Q0612 (2026-07 EU_A) | 3290 | Chromium 111.5563.5.1 | untested | blocked | [u/Affectionate-End-601](https://reddit.com/user/Affectionate-End-601) |
-| 43A60LEVS | EU | MTK9603 | 9.0 | 09.60V.Q0612 (2026-07) | 3290 | Chromium 111 "Odin" (111.5563.x) | untested | untested | [u/Wing-Tsit-Chong](https://reddit.com/user/Wing-Tsit-Chong) |
+| 43A60LEVS | EU_A (ITA) | MTK9603 | U09.60 | 09.60V.Q0612 (2026-07) | 3290 | Chromium 111 (armv7l; UA SurfMaster/7.1.10) | working | untested | [u/Wing-Tsit-Chong](https://reddit.com/user/Wing-Tsit-Chong), unit owner |
 | ? | ? | MTK9603 | 9.0 | 09.60V.Q0612 (build date unconfirmed) | ? | ? | untested | untested | [u/____dls](https://reddit.com/user/____dls) |
 | 65U8HAU (65E83GAVT, serial type 65U8H / intl 65U8HQ) | AU (EM_C / AUS, SSDP region 0) | MTK9900 (aarch64) | U06.29 | V0000.06.29X.P0813 (AU) | 3160 | Chrome 88.0.4324.182 (Linux aarch64, Odin) | working | blocked | [@MewX](https://github.com/MewX) |
 | 65U7H (board 65A65GAVT) | India (EM_C, countryID IND) | MTK9900 (aarch64) | U06.29 | V0000.06.29X.P0813 (IN) | 3160 | Chrome 88.0.4324.182 (Linux aarch64, Odin) | untested | blocked | [u/pavanjadhaw](https://reddit.com/user/pavanjadhaw) |
@@ -82,6 +82,9 @@ never hand-edit between the markers.
 
 **55A60LEVS — 09.60V.Q0612 (2026-07 EU_A)**
 - `root` **blocked** — Blocked at the fileWrite gate: this build offers no write primitive for the fetcher/postinst chain. Community report, no model guide; validator and identity-gate shape in notes.
+
+**43A60LEVS — 09.60V.Q0612 (2026-07)**
+- `launcher` **working** — Owner-confirmed Lane 1 no-root Home installed and opened from the TV using the external Alvidaa server on the local network; the PC host must remain available. Root not tested by this report.
 
 **65U8HAU (65E83GAVT, serial type 65U8H / intl 65U8HQ) — V0000.06.29X.P0813 (AU)**
 - `launcher` **working** — Web UI + WebSocket + server-side install and Home-watcher bounce verified; the Appinfo.json self-install lane stays gated (see file_bridge_write).

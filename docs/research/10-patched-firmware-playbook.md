@@ -12,7 +12,7 @@
 | 09.01O.P0813 (50A51HUV, US/CAN) | MTK9602 | open | open | n-a | armed | achieved | [@carteakey](https://github.com/carteakey) |
 | 09.60X.Q0609 (2026-06) (55S7NEVS (MT9618 unit; S7N board family — same build covers 55U75LEVS / 65S7NAVS / 75S7NAVS), EU) | MTK9618 | untested | untested | untested | untested | achieved | [u/possibly_matt](https://reddit.com/user/possibly_matt) |
 | 09.60V.Q0612 (2026-07 EU_A) (55A60LEVS, EU_A) | MTK9603 | closed | gated | working | armed | blocked | [u/Affectionate-End-601](https://reddit.com/user/Affectionate-End-601) |
-| 09.60V.Q0612 (2026-07) (43A60LEVS, EU) | MTK9603 | untested | untested | untested | untested | untested | [u/Wing-Tsit-Chong](https://reddit.com/user/Wing-Tsit-Chong) |
+| 09.60V.Q0612 (2026-07) (43A60LEVS, EU_A (ITA)) | MTK9603 | untested | untested | untested | untested | untested | [u/Wing-Tsit-Chong](https://reddit.com/user/Wing-Tsit-Chong), unit owner |
 | 09.60V.Q0612 (build date unconfirmed) (?, ?) | MTK9603 | closed | untested | untested | untested | untested | [u/____dls](https://reddit.com/user/____dls) |
 | V0000.06.29X.P0813 (AU) (65U8HAU (65E83GAVT, serial type 65U8H / intl 65U8HQ), AU (EM_C / AUS, SSDP region 0)) | MTK9900 (aarch64) | gated | gated | working | gated | blocked | [@MewX](https://github.com/MewX) |
 | V0000.06.29X.P0813 (IN) (65U7H (board 65A65GAVT), India (EM_C, countryID IND)) | MTK9900 (aarch64) | working | working | untested | untested | blocked | [u/pavanjadhaw](https://reddit.com/user/pavanjadhaw) |

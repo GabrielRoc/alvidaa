@@ -95,18 +95,21 @@
     {
       "id": "09.60V.Q0612 (2026-07)",
       "model": "43A60LEVS",
-      "region": "EU",
+      "region": "EU_A (ITA)",
       "soc": "MTK9603",
-      "vidaa_os": "9.0",
+      "vidaa_os": "U09.60",
       "transport_protocol": "3290",
-      "browser": "Chromium 111 \"Odin\" (111.5563.x)",
+      "browser": "Chromium 111 (armv7l; UA SurfMaster/7.1.10)",
       "build_date": "2026-07-27",
       "tested_by": [
-        "reddit:Wing-Tsit-Chong"
+        "reddit:Wing-Tsit-Chong",
+        {
+          "name": "unit owner"
+        }
       ],
       "capabilities": {
         "pairing": "working",
-        "launcher": "untested",
+        "launcher": "working",
         "file_bridge_traversal": "untested",
         "file_bridge_write": "untested",
         "identity_gate": "untested",
@@ -114,6 +117,9 @@
         "devtools_forge": "untested",
         "root": "untested",
         "notes": "pairing ported: client_id needs an APP-style MAC with colons (not the TV's); SSDP-impersonation MITM captures credentials (app validates CA chain, not pinning, no hostname check)"
+      },
+      "capability_detail": {
+        "launcher": "Owner-confirmed Lane 1 no-root Home installed and opened from the TV using the external Alvidaa server on the local network; the PC host must remain available. Root not tested by this report."
       }
     },
     {
