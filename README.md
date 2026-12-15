@@ -2,7 +2,7 @@
 
 ![alvidaa native launcher, live on a Hisense VIDAA TV — minimal dark-glass redesign with Nordic Fjord backdrop, studio device art, and clock, captured from the TV itself](docs/img/launcher-home.png)
 
-**[Docs site](https://carteakey.github.io/alvidaa/)** · **[Latest release (`v4.0`)](https://github.com/carteakey/alvidaa/releases/tag/v4.0)** · **[Tested models (<!-- COUNT:BUILDS -->45<!-- /COUNT:BUILDS --> builds / <!-- COUNT:GUIDES -->44<!-- /COUNT:GUIDES --> guides)](#tested-models)** · **[Security & disclosure](SECURITY.md)** · **[Publication policy](docs/DISCLOSURE.md)**
+**[Docs site](https://carteakey.github.io/alvidaa/)** · **[Latest release (`v4.0`)](https://github.com/carteakey/alvidaa/releases/tag/v4.0)** · **[Tested models (<!-- COUNT:BUILDS -->43<!-- /COUNT:BUILDS --> builds / <!-- COUNT:GUIDES -->42<!-- /COUNT:GUIDES --> guides)](#tested-models)** · **[Security & disclosure](SECURITY.md)** · **[Publication policy](docs/DISCLOSURE.md)**
 
 Every Hisense **VIDAA** TV boots to sponsored tiles and recommendations — **alvidaa gives you the screen back** with a clock, live HDMI inputs, and your real apps. LAN-local, own-TV-only, and reversible (for VIDAA sets, not Android/Google TV).
 
@@ -157,8 +157,7 @@ Newer `09.09` / `09.60` / `09.62` builds use different paths (such as `basic/fet
 | `backends/directfb-launcher/` | Lane 4 (rooted flagship) standalone C++/GLES3 launcher, supervisor, `app.json` sideloading, and software-TV emulator |
 | `tools/launcher-host/` | Lane 3 native Home fallback (`native-alvidaa`, `Free My TV`, `deskbox-home`, rollback & verification) |
 | `tools/homebrew/` | [VIDAA Homebrew Channel](tools/homebrew/README.md) — hash-verified app tiles, binaries & daemons (`homebrew.py`), unifying with Lane 4 `app.json` & `sdl2-vidaa` |
-| `tools/vidaa-adblocker/` | On-TV static Rust DNS filter (`127.0.0.1:53`) + merged ad/telemetry blocklist tooling ([guide](tools/vidaa-adblocker/README.md)) |
-| `docs/models/<Model>/<FW>/` | **<!-- COUNT:GUIDES -->44<!-- /COUNT:GUIDES --> model- and firmware-specific guides**, evidence, and modding notes |
+| `docs/models/<Model>/<FW>/` | **<!-- COUNT:GUIDES -->42<!-- /COUNT:GUIDES --> model- and firmware-specific guides**, evidence, and modding notes |
 | `docs/research/` | `inventory.json`, `exploits.json`, [TESTED-MODELS.md](docs/research/TESTED-MODELS.md), [EXPLOITS.md](docs/research/EXPLOITS.md), and the patched-firmware playbook |
 | `docs/launcher/` | Deployment guides, lane architecture ([LANES.md](docs/launcher/LANES.md)), and Android launcher comparisons |
 | `docs/project/` | [STORY.md](docs/project/STORY.md) and the AI prompt ladder ([HACK-YOUR-OWN.md](docs/project/HACK-YOUR-OWN.md)) |
@@ -176,7 +175,7 @@ Compact scan — model / firmware / launcher / root / reporter. The full table w
 | 50A51HUV | 09.01O.P0813 | working | achieved | [@carteakey](https://github.com/carteakey) |
 | 55S7NEVS | 09.60X.Q0609 (2026-06) | untested | achieved | [u/possibly_matt](https://reddit.com/user/possibly_matt) |
 | 55A60LEVS | 09.60V.Q0612 (2026-07 EU_A) | untested | blocked | [u/Affectionate-End-601](https://reddit.com/user/Affectionate-End-601) |
-| 43A60LEVS | 09.60V.Q0612 (2026-07) | untested | untested | [u/Wing-Tsit-Chong](https://reddit.com/user/Wing-Tsit-Chong) |
+| 43A60LEVS | 09.60V.Q0612 (2026-07) | working | untested | [u/Wing-Tsit-Chong](https://reddit.com/user/Wing-Tsit-Chong), unit owner |
 | ? | 09.60V.Q0612 (build date unconfirmed) | untested | untested | [u/____dls](https://reddit.com/user/____dls) |
 | 65U8HAU | V0000.06.29X.P0813 (AU) | working | blocked | [@MewX](https://github.com/MewX) |
 | 65U7H | V0000.06.29X.P0813 (IN) | untested | blocked | [u/pavanjadhaw](https://reddit.com/user/pavanjadhaw) |
@@ -216,8 +215,6 @@ Compact scan — model / firmware / launcher / root / reporter. The full table w
 | VS1140FE2_0407 | V0000.09.09R.Q0107 | untested | achieved | [@jasimancas](https://github.com/jasimancas) |
 | 43Q60QUV | V0000.09.60L.Q0623 (43Q60QUV) | working | achieved | [@lhenr1que](https://github.com/lhenr1que) |
 | 43E70QEVS | V0000.09.60W.Q0612 (43E70QEVS) | working | untested | [@SayanthD](https://github.com/SayanthD) |
-| 55U70QEVS | V0000.09.60I.Q0804 (55U70QEVS) | working | achieved | [@crazz](https://github.com/crazz) |
-| 55A56FEVS | V0000.06.12K.N1213 | blocked | untested | [@Bakanda07](https://github.com/Bakanda07) |
 <!-- INVENTORY:END -->
 
 **Report yours by PR, not issue** — run `python3 scripts/report.py` (or add a row to [inventory.json](docs/research/inventory.json) and run `scripts/gen-inventory.py`). Model report PRs are **docs + JSON only** (`./scripts/check.sh` enforces this).
@@ -294,3 +291,4 @@ See the full live list on [GitHub Contributors](https://github.com/carteakey/alv
 - **How this was produced:** Built in AI coding sessions (primarily **DeepSeek 4.1 Flash** and **GLM 5.3 Flash**, plus other models along the way).
 - **Safety:** No read-only system partitions are written; verified boot stays locked and green. Changes are designed to be reversible, and `server/keys/` is gitignored — never commit device credentials or tokens.
 - **Disclosure:** See [SECURITY.md](SECURITY.md) for security notes and the OTA tradeoff; see [docs/DISCLOSURE.md](docs/DISCLOSURE.md) for contributor publication boundaries.
+
