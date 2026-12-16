@@ -6,8 +6,9 @@ description: Maintain the alvidaa firmware compatibility inventory when a new fi
 # Inventory maintenance
 
 The repo tracks which Hisense VIDAA firmware generations are compatible
-with which capabilities (pairing, launcher, file-bridge traversal/write,
-root) using a single source of truth: `docs/research/inventory.json`. Human tables
+with which capabilities (pairing, launcher, native Home / lane 3,
+DirectFB launcher / lane 4, file-bridge traversal/write, root) using a
+single source of truth: `docs/research/inventory.json`. Human tables
 (README tested-models matrix, playbook status table) are *generated* from
 it — never hand-edit them.
 
