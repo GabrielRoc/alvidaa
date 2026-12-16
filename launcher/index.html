@@ -1143,7 +1143,8 @@ document.addEventListener("keydown", function (e) {
     else if (e.key === "ArrowUp") { S.overlay.col = Math.max(0, S.overlay.col - OV_COLS); }
     else if (e.key === "Enter") {
       var ovA = ovApps[S.overlay.col];
-      if (ovA) { S.overlay.open = false; act("launch", ovA.name); }
+      // launch by the stable id so a config.json rename cannot break the tile
+      if (ovA) { S.overlay.open = false; act("launch", ovA.appId || ovA.name); }
     }
     else if (e.key === "Escape" || e.key === "Backspace" ||
              e.key === "GoBack" || e.key === "BrowserBack" || e.key === "Back") {

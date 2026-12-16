@@ -33,7 +33,7 @@ class WatcherSettingsTests(unittest.TestCase):
     def test_delay_update_preserves_other_config_and_rejects_out_of_range(self):
         state = vidaa_server.update_watcher_settings("set_delay", 12)
 
-        self.assertEqual(state, {"delay": 12, "paused": False})
+        self.assertEqual(state, {"delay": 12, "paused": False, "enabled": True})
         saved = json.loads(self.config_path.read_text())
         self.assertEqual(saved["serverUrl"], "http://127.0.0.1:8765")
         self.assertEqual(saved["shortcuts"], [{"name": "Custom", "url": "/custom"}])
@@ -46,11 +46,11 @@ class WatcherSettingsTests(unittest.TestCase):
 
     def test_pause_persists_until_resume(self):
         paused = vidaa_server.update_watcher_settings("pause")
-        self.assertEqual(paused, {"delay": 0, "paused": True})
+        self.assertEqual(paused, {"delay": 0, "paused": True, "enabled": True})
         self.assertTrue(json.loads(self.config_path.read_text())["watcher"]["paused"])
 
         resumed = vidaa_server.update_watcher_settings("resume")
-        self.assertEqual(resumed, {"delay": 0, "paused": False})
+        self.assertEqual(resumed, {"delay": 0, "paused": False, "enabled": True})
 
     def test_delayed_bounce_is_cancelled_if_state_leaves_home(self):
         config = json.loads(self.config_path.read_text())
@@ -134,7 +134,7 @@ class WatcherSettingsTests(unittest.TestCase):
         ):
             state = vidaa_server.update_watcher_settings("set_delay", 9)
 
-        self.assertEqual(state, {"delay": 9, "paused": False})
+        self.assertEqual(state, {"delay": 9, "paused": False, "enabled": True})
         self.assertEqual(os.stat(self.config_path).st_ino, before_ino)
         saved = json.loads(self.config_path.read_text())
         self.assertEqual(saved["watcher"]["homeDelay"], 9)
@@ -149,7 +149,7 @@ class WatcherSettingsTests(unittest.TestCase):
         ):
             state = vidaa_server.update_watcher_settings("pause")
 
-        self.assertEqual(state, {"delay": 0, "paused": True})
+        self.assertEqual(state, {"delay": 0, "paused": True, "enabled": True})
         self.assertEqual(os.stat(self.config_path).st_ino, before_ino)
         self.assertTrue(json.loads(self.config_path.read_text())["watcher"]["paused"])
         self.assertEqual(list(Path(self.temp_dir.name).glob(".config-*.tmp")), [])

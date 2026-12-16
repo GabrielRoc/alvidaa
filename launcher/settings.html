@@ -79,7 +79,9 @@ function request(data, callback) {
 request(null, function (result, error) {
   if (error) { showStatus(error, true); return; }
   delayInput.value = result.delay;
-  showStatus(result.paused ? "Automatic return is paused." : "Automatic return is active.", false);
+  showStatus(result.enabled === false
+    ? "Automatic return is off: watcher.enabled is false in server/config.json."
+    : (result.paused ? "Automatic return is paused." : "Automatic return is active."), false);
 });
 
 saveButton.addEventListener("click", function () {
