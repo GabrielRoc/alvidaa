@@ -80,6 +80,22 @@ def probe_tcp(host, port, timeout=0.4):
         return False
 
 
+def mqtt_connected(bridge):
+    """True only when the MQTT session is actually up.
+
+    ``TVBridge.connected`` is a ``threading.Event``; ``bool()`` on an Event is
+    always True, so a plain ``bool(getattr(bridge, "connected", False))``
+    reported a disconnected TV as connected. The Event is also cleared by
+    ``_on_disconnect`` so the flag falls back the moment the broker drops us.
+    """
+    flag = getattr(bridge, "connected", None)
+    if flag is None:
+        return False
+    if isinstance(flag, threading.Event):
+        return flag.is_set()
+    return bool(flag)
+
+
 def build_status_payload(bridge=None):
     cfg = load_config()
     watcher = cfg.get("watcher") if isinstance(cfg.get("watcher"), dict) else {}
@@ -94,7 +110,7 @@ def build_status_payload(bridge=None):
     packages = (cat or {}).get("packages") or []
     mqtt_state = (getattr(bridge, "state", None) or {}).get("statetype")
     paired = os.path.isfile(TOKENS_FILE)
-    connected = bool(getattr(bridge, "connected", False))
+    connected = mqtt_connected(bridge)
     return {
         "ok": True,
         "mode": "python-server",
@@ -237,11 +253,16 @@ def watcher_settings():
         raise ValueError("watcher must be a JSON object")
     delay = watcher.get("homeDelay", 0)
     paused = watcher.get("paused", False)
+    enabled = watcher.get("enabled", True)
     if type(delay) is not int or not 0 <= delay <= WATCHER_DELAY_MAX:
         raise ValueError(f"watcher.homeDelay must be an integer from 0 to {WATCHER_DELAY_MAX}")
     if type(paused) is not bool:
         raise ValueError("watcher.paused must be a boolean")
-    return {"delay": delay, "paused": paused}
+    if type(enabled) is not bool:
+        raise ValueError("watcher.enabled must be a boolean")
+    # `enabled` ships so the settings page stops reporting "active" for a
+    # watcher that config.json has switched off (the shipped default).
+    return {"delay": delay, "paused": paused, "enabled": enabled}
 
 def update_watcher_settings(action, delay=None):
     with CONFIG_WRITE_LOCK:
@@ -484,6 +505,7 @@ class TVBridge:
         self.c.tls_set_context(tls_context())
         self.c.on_connect = self._on_connect
         self.c.on_message = self._on_message
+        self.c.on_disconnect = self._on_disconnect
         self.last_launch = 0.0
         self.bounce_lock = threading.Lock()
         self.apps_at = 0.0
@@ -520,6 +542,17 @@ class TVBridge:
             ("/remoteapp/mobile/broadcast/ui_service/state", 0),
         ])
         self.connected.set()
+
+    def _on_disconnect(self, client, userdata, flags, reason_code, properties=None):
+        """Drop the connected flag the moment the broker goes away.
+
+        Without this the Event stayed set for the life of the process, so
+        /api/status kept claiming a live session after a drop or a kick.
+        """
+        self.connected.clear()
+        rc = int(getattr(reason_code, "value", reason_code) or 0)
+        if rc != 0:
+            print(f"MQTT dropped (rc={rc}) — reconnecting", flush=True)
 
     def _on_message(self, client, userdata, msg):
         try:
@@ -641,6 +674,12 @@ class TVBridge:
             if not only and key in hidden:
                 continue
             entry = {"name": renames.get(key, name)}
+            # Ships the id alongside the (possibly renamed) display name: the
+            # launcher used to launch by name, so a config.json rename such as
+            # "TV Channels\u25b6" -> "Live TV" sent a name the TV does not know
+            # and the tile failed with "app not found".
+            if a.get("appId") is not None:
+                entry["appId"] = str(a["appId"])
             if icon_url(a):
                 entry["icon"] = f"/icon/{a.get('appId')}"
             out.append(entry)
@@ -756,12 +795,21 @@ class TVBridge:
             self.bounce_lock.release()
 
     def launch_home(self, name="Home"):
-        """Launch our launcher entry — match by content, not name-first:
-        stale duplicates of 'Home' (e.g. pointing at an old host) otherwise win."""
+        """Launch our launcher entry — identity first, port only as a tiebreak.
+
+        Matching on the server port before the app identity let an older server
+        on the same port win; a launcher app is now only chosen on the port
+        heuristic when no ``vidaa-home`` entry exists at all. Name matching
+        stays last so stale duplicates of 'Home' (an old host) cannot win.
+        """
         apps = self.apps_list()
-        app = next((a for a in apps if f":{PORT}/" in (a.get("url") or "")), None)
+        mine = f":{PORT}/"
+        candidates = [a for a in apps if a.get("appId") == "vidaa-home"]
+        app = next((a for a in candidates if mine in (a.get("url") or "")), None)
         if app is None:
-            app = next((a for a in apps if a.get("appId") == "vidaa-home"), None)
+            app = candidates[0] if candidates else None
+        if app is None:
+            app = next((a for a in apps if mine in (a.get("url") or "")), None)
         if app is None:
             app = next((a for a in apps if a.get("name", "").lower() == name.lower()), None)
         if app is None:
@@ -987,7 +1035,13 @@ class Handler(SimpleHTTPRequestHandler):
                 except ValueError:
                     continue
                 if m.get("t") == "launch":
-                    ws.send_text(json.dumps(self.bridge.launch(m.get("name", ""))))
+                    # Prefer the stable id: a renamed app's display name does
+                    # not exist on the TV, so name-only launches missed it.
+                    if m.get("id"):
+                        r = self.bridge.launch_by_id(str(m.get("id")))
+                    else:
+                        r = self.bridge.launch(m.get("name", ""))
+                    ws.send_text(json.dumps(r))
                 elif m.get("t") == "source":
                     ws.send_text(json.dumps(self.bridge.source(m.get("id", ""))))
                 elif m.get("t") == "install":
@@ -1040,8 +1094,9 @@ class Handler(SimpleHTTPRequestHandler):
             except (TimeoutError, OSError) as e:
                 return self._json({"ok": False, "error": str(e)}, 503)
         if u.path == "/api/launch":
-            if "appId" in urllib.parse.parse_qs(u.query, keep_blank_values=True):
-                return self._json(self.bridge.launch_by_id(q.get("appId", "")))
+            app_id = q.get("appId") or q.get("id")
+            if app_id:
+                return self._json(self.bridge.launch_by_id(str(app_id)))
             return self._json(self.bridge.launch(q.get("name", "")))
         if u.path == "/api/source":
             return self._json(self.bridge.source(q.get("id", "")))
