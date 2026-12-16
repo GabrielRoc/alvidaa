@@ -4,6 +4,7 @@
     "pairing": "RemoteNow MQTT pairing (cert + dynamic credentials)",
     "launcher": "launcher install + home watcher end-to-end",
     "native_home": "native Home build (lane 3) rendering in place of the vendor Home",
+    "directfb": "native DirectFB launcher (lane 4) driving the TV UI in place of the vendor Home runtime",
     "file_bridge_traversal": "fileRead/fileWrite escape beyond the mode base ('..' handling)",
     "file_bridge_write": "fileWrite usable by an unprivileged page (mode-list bases count)",
     "identity_gate": "per-app {appid,md5,permissions} write gate present",
@@ -34,11 +35,13 @@
         "devtools_forge": "working",
         "root": "achieved",
         "notes": "reference unit - full chain documented in findings 03-07. Native Home: findings 13. The writable UI module is /APPS/channelA/operation-ui, not pkgs/tv.vidaa.app.operationui; this build uses the generic SDK contract (getCurrentShowApps, open settings with vk T). APM supervises the launcher but only restores on a crash, so restarts go through secure_exec.",
-        "native_home": "working"
+        "native_home": "working",
+        "directfb": "working"
       },
       "capability_detail": {
         "launcher": "Canvas lanes 1 and 2 plus the native lane 3 are live on this unit; lane 3 owner-confirmed 2026-11-09 with the Free My TV generic build.",
-        "native_home": "Free My TV generic build, owner-confirmed 2026-11-09; the Inputs/Settings/app-launch paths are not yet exercised (findings 13)."
+        "native_home": "Free My TV generic build, owner-confirmed 2026-11-09; the Inputs/Settings/app-launch paths are not yet exercised (findings 13).",
+        "directfb": "Lane 4 verified on this unit as the second mtk9602-hisenseui profile (`models.json`); see docs/launcher/DIRECTFB-NATIVE-LAUNCHER.md and the 55A7KAU findings for the install/teardown path, which is the same supervisor."
       }
     },
     {
@@ -379,10 +382,12 @@
         "identity_gate": "untested",
         "euladpp_untar": "untested",
         "root": "achieved",
+        "directfb": "working",
         "notes": "paired + launcher live 2026-11-06; client cert only accepted with colon-formatted TV MAC; broker validates client-cert CA at TLS layer (stricter than 50A51HUV); no rc.local hook lane; superwatch ids 53/54 not 82/83"
       },
       "capability_detail": {
-        "root": "Boot-persistent 2026-11-06: the re_sshd serviceList autostart re-arms dropbear at every cold boot with an offline re-arm path. Chain and evidence in docs/models/55A7KAU/V0000.09.09O.P1015/findings/02-root-ssh.md."
+        "root": "Boot-persistent 2026-11-06: the re_sshd serviceList autostart re-arms dropbear at every cold boot with an offline re-arm path. Chain and evidence in docs/models/55A7KAU/V0000.09.09O.P1015/findings/02-root-ssh.md.",
+        "directfb": "The most complete Lane 4 vetting in the repo: RAM trial, watchdog recovery, cold boot, app launch/return, short and deep STR standby, and uninstall all owner-verified on the standalone C++ supervisor. Profile `mtk9602-hisenseui`. See docs/models/55A7KAU/V0000.09.09O.P1015/findings/151-standalone-staging-requires-mktemp.md."
       }
     },
     {
@@ -975,12 +980,14 @@
         "euladpp_untar": "untested",
         "devtools_forge": "untested",
         "root": "achieved",
+        "directfb": "working",
         "notes": "Model guide: docs/models/100U7SAU/V02.09.50U.Q0311/. SSDP reports modelName 100U7QE (friendlyName 'Living Room TV'); no transport_protocol in the stub. OperationUI 9.05.00-a20260228q (branch VIDAA_UI_MT9655_U950_EU_MP_20251124), CHA-only channel (current -> ./CHA). OTA frozen by owner (/var/local/nightupdate.ini dcm_update=0). Lane 3 native Home works via the operationui app.js /Launcher route component swap using the 75u8qtuk SDK adapter (this build has no getCurrentShowApps/getAppInfoByAppId, so the 55A7KAU adapter does not fit). Lane 2 (loopback bridge + home watcher) was verified first and retired on 2026-11-25. Root = same superwatch family; re_sshd serviceList autostart re-arms dropbear at every cold boot (verified twice)."
       },
       "capability_detail": {
         "pairing": "modern profile via Sidee; an MQTT session kicks a concurrent Sidee session off the broker (one session per TV).",
         "launcher": "Lane 2 verified 2026-11-25: alvidaa-home tile registered in launcher/allAppsInfo.txt and launched via ui_service/actions/launchapp after a VIDAA sweep; bridge served the page on 127.0.0.1:8770. Retired in favour of lane 3 the same day.",
         "native_home": "alvidaa native Home via the operationui app.js /Launcher route component swap (candidate pinned to stock sha256 96dc95be6afd0d0f8d5806a8c54e14036ee59ca0a8dd84f68c70072875abb31c; candidate md5 e751bee542bcba88148283e6e600bc8a). Stock backup kept on-device (/var/local/app.js.stock-2026-11-25) and off-TV. Rollback = restore stock app.js + reboot. Owner-confirmed working 2026-11-25; survives reboot.",
+        "directfb": "Lane 4 `auto-systemui` trial takeover only: SystemUI replacement, GPU, remote, catalog, Netflix/YouTube launch and Home return, STR/focus logging, and reboot restore confirmed on a live contributor sweep. The persistent boot hook and native `app.json` sideloading under enforcing SELinux are still unproven here, so treat this as a trial result, not an install result. See docs/models/100U7SAU/V02.09.50U.Q0311/findings/01-lane4-directfb-launcher.md.",
         "root": "Key-only SSH on 8009 with root uid 0; boot persistence via re_sshd BaseService in tv.vidaa.jsservice.basic/CHA/services + one serviceList.json autoStart entry; re-arms at every cold boot (ARMED attempt 1, two consecutive boots verified)."
       }
     },
