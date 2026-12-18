@@ -1012,7 +1012,14 @@ class Handler(SimpleHTTPRequestHandler):
         # Serve the configured homeView at / (default "next" -> /next/app.html)
         # so the installed TV tile needs no layout URL.
         if u.path in ("/", "/index.html"):
-            self.path = resolve_home_path() + (("?" + u.query) if u.query else "")
+            target = resolve_home_path()
+            qs = ("?" + u.query) if u.query else ""
+            if target == "/arcglass/index.html":
+                self.send_response(302)
+                self.send_header("Location", "/arcglass/" + qs)
+                self.end_headers()
+                return
+            self.path = target + qs
             return super().do_GET()
 
         if u.path == "/ws":
