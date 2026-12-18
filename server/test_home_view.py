@@ -27,8 +27,10 @@ class HomeViewRoutingTests(unittest.TestCase):
 
         for name, expected in (
             ("next", "/next/app.html"),
+            ("minimal", "/next/minimal.html"),
             ("canvas", "/index.html"),
             ("arcglass", "/arcglass/index.html"),
+            ("MINIMAL", "/next/minimal.html"),
             ("ARCGLASS", "/arcglass/index.html"),
         ):
             self.config_path.write_text(json.dumps({"homeView": name}))
@@ -45,6 +47,11 @@ class HomeViewRoutingTests(unittest.TestCase):
         self.addCleanup(httpd.shutdown)
         self.addCleanup(httpd.server_close)
         port = httpd.server_address[1]
+
+        self.config_path.write_text(json.dumps({"homeView": "minimal"}))
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as r:
+            body = r.read().decode("utf-8", "replace")
+        self.assertIn("alvidaa_usage_v2", body)
 
         self.config_path.write_text(json.dumps({"homeView": "arcglass"}))
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as r:

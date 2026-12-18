@@ -13,6 +13,7 @@ its app registry, which is why the layout is flat and the names are stable.
 | --- | --- | --- |
 | `index.html` | `/` on the on-TV Go bridge | **The launcher.** Single canvas, 1920×1080, clock + inputs dock at the bottom, one Apps tile that opens the app list as an overlay. |
 | `next/app.html` | `/` on the external Python server (default `"next"`) | The two-row launcher page, with a remote-navigable settings gear beside the status indicator. |
+| `next/minimal.html` | `/next/minimal.html` (or `/` via `"homeView": "minimal"`) | Flat matte-dark, low-allocation launcher (zero blur/gradients, offline fonts, D-pad `renderFocus()`, local usage sorting). |
 | [`arcglass/index.html`](../docs/launcher/arcglass/README.md) | `/arcglass/` (or `/` via `"homeView": "arcglass"`) | Optional wallpaper-backed six-app dock, All Apps and frosted Sources chooser. |
 | `settings.html` | `/settings.html` | External Python-server settings page for the Home watcher delay and pause/resume controls, navigable with the TV remote. Not supported by the on-TV Go bridge. |
 | `status.html` | `/status.html` | **On-TV Status & Health.** Read-only remote-navigable dashboard polling `/api/status` (with `/api/debug` fallback): bridge, MQTT pairing, root SSH, hook/watcher, Homebrew count, TV identity, plus shortcut to `/recon.html?debug`. |
@@ -27,9 +28,9 @@ its app registry, which is why the layout is flat and the names are stable.
 
 `next/` holds candidate pages served at `/next/…` for review. The external
 Python server routes `/` via an allowlisted `"homeView"` key in `server/config.json`
-(`"next"` default → `next/app.html`, `"canvas"` → `index.html`,
-`"arcglass"` → `arcglass/index.html`; unknown values fall back to `"next"`).
-The on-TV Go bridge continues to serve `index.html`.
+(`"next"` default → `next/app.html`, `"minimal"` → `next/minimal.html`,
+`"canvas"` → `index.html`, `"arcglass"` → `arcglass/index.html`; unknown values
+fall back to `"next"`). The on-TV Go bridge continues to serve `index.html`.
 
 ## Probes
 
