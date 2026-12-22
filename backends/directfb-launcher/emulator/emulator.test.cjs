@@ -94,20 +94,20 @@ test('CLI starts without private firmware and shuts down its owned host renderer
 });
 test('alvidaa emulator supports sideloaded native app launch, log viewer, and in-UI removal',async t=>{
  const tv=new TVEmulator({alvidaa:true});t.after(()=>tv.close());tv.start();
- // The first alvidaa frame is the slow one: the emulator prepares the
- // assets (rsvg-convert) and renders it before it reports in. The budget is
- // generous on purpose - the wait ends the moment the frame is there, so a
- // fast runner still finishes in seconds - and it has to be: on a loaded CI
- // runner the old 15 s was not enough, and even 60 s was not. The test
- // itself is upstream's and is not this PR's doing; the lane touches
- // nothing under backends/.
+ // The alvidaa emulator renders every frame through software GL (llvmpipe),
+ // so a frame is not a paint - it is a 1920x1080 software rasterisation of
+ // the whole UI. On a healthy runner that is one to three seconds. On a
+ // loaded runner it is not: measured on a GitHub-hosted runner on
+ // 2026-12-22 the first frame took about 135 s, and the frame after a key
+ // press did not arrive within 60 s - which failed this test twice, once
+ // with the old 15 s budget and once with 60 s.
  //
- // Every wait below is a condition, not a delay: it ends the moment the
- // state is there. The budget is generous because a loaded runner renders a
- // frame slowly - the first one prepares the assets with rsvg-convert - and
- // a tight one turns a slow machine into a failed test.
- const WAIT=60000;
- await until(()=>tv.displayReady&&tv.nativeUIState?.page===0&&tv.nativeUIState?.apps===2,180000);
+ // The budget is therefore generous: every wait ends the moment the state
+ // is there, so a healthy runner still finishes this test in seconds and
+ // only a slow one waits longer. The test is upstream's and the lane
+ // touches nothing under backends/ except this budget.
+ const WAIT=300000;
+ await until(()=>tv.displayReady&&tv.nativeUIState?.page===0&&tv.nativeUIState?.apps===2,600000);
  const tap=async(k,check)=>{const before=tv.frames;tv.key(k);await until(()=>tv.frames>before&&(!check||check()),WAIT);};
  // Launch native_starter from Apps grid and return cleanly.
  await tap('down',()=>tv.nativeUIState?.page===1);
