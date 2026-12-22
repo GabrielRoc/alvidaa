@@ -1350,6 +1350,33 @@
         "root": "untested",
         "notes": "Internal modelName 55A5FE per UPnP :3366/dd.xml (older urn:restful-tv-org schema, no transport_protocol field). MQTT pairing: modern/middle/standard profiles rejected rc=135; legacy (static hisenseservice/multimqttservice) profile connects but only with the real 2018 RemoteNOW client cert (rcm_certchain_pem.cer/rcm_pem_privkey.pkcs8, sourced from the public d3nd3/Hisense-mqtt-keyfiles bundle) \u2014 a throwaway self-signed cert fails TLS handshake (TLSV1_ALERT_UNKNOWN_CA), unlike 09.01O.P0813 where any cert passes. PIN accepted but no tokenissuance ever arrives; vidaa_server.py's no-tokens.json legacy fallback is the correct path, pair.py is not needed. Launcher canvas renders fine in the TV browser over the legacy MQTT link. Self-install blocked: HiUtils_createRequest/Hisense_installApp both absent; WebSDK_createFileRequest is present but fileRead on websdk/Appinfo.json returns {ret:true, type:string, value:\"\"} for every call shape tried, confirmed independent of page origin (tested via a local dnsmasq redirecting vidaahub.com to the host, reverted after) \u2014 same empty-string symptom as VS1165UD1_0400. No fileWrite attempted. Root not attempted."
       }
+    },
+    {
+      "id": "V0008.09.60U.Q0609",
+      "model": "32A4Q",
+      "region": "EU_A",
+      "soc": "NT72690",
+      "vidaa_os": "U09.60",
+      "transport_protocol": "3290",
+      "browser": "Chromium 111 / WebViewer 4.5.0 (aarch64)",
+      "build_date": "?",
+      "tested_by": [
+        "gh:SiMo3373"
+      ],
+      "capabilities": {
+        "pairing": "working",
+        "launcher": "working",
+        "file_bridge_traversal": "untested",
+        "file_bridge_write": "untested",
+        "identity_gate": "untested",
+        "euladpp_untar": "untested",
+        "root": "untested",
+        "notes": "Internal model 32A35HEVS_0008. Browser API reports V0000.09.60U.Q0609; TV settings report V0008.09.60U.Q0609. Owner-tested modified alvidaa v3.3 external launcher. Root and DirectFB not tested."
+      },
+      "capability_detail": {
+        "pairing": "RemoteNow MQTT PIN pairing and subsequent control verified by the owner.",
+        "launcher": "Lane 1 external-server launcher operational in daily use on a UGREEN DXP2800 NAS using Docker. Native app launching, HDMI switching, standby, reconnect, Home watcher and favorite-button return verified. Launcher and watcher modified from alvidaa v3.3; upstream v4.0 not tested."
+      }
     }
   ]
 }

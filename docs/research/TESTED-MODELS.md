@@ -64,6 +64,7 @@ builds.
 | 43E70QEVS (retail 43Q6Q) | IND / EM_C | MediaTek MTK9603 | U09.60 | V0000.09.60W.Q0612 (43E70QEVS) | 3290 | Chromium 111.5563.5.1 "Odin" (armv7l, UA VIDAA/9.0) | working | untested | untested | [@SayanthD](https://github.com/SayanthD) |
 | 55U70QEVS (serial type 55U7QE) | EU_A (PRT) | MediaTek MTK9655 (aarch64 native) | U09.60 | V0000.09.60I.Q0804 (55U70QEVS) | not-exposed-over-SSDP (dd.xml stub on :3366) | Chromium 111.0.0.0 "WebExplorer/3.0.5" (aarch64) | working | untested | achieved | [@crazz](https://github.com/crazz) |
 | 55A56FEVS | FR | NT72671D | U06.12 | V0000.06.12K.N1213 | ? | ? | blocked | untested | untested | [@Bakanda07](https://github.com/Bakanda07) |
+| 32A4Q | EU_A | NT72690 | U09.60 | V0008.09.60U.Q0609 | 3290 | Chromium 111 / WebViewer 4.5.0 (aarch64) | working | untested | untested | [@SiMo3373](https://github.com/SiMo3373) |
 <!-- INVENTORY:END -->
 
 ## What each token means on each unit
@@ -297,6 +298,10 @@ never hand-edit between the markers.
 - `file_bridge_traversal` **open** — vowOS/hiutils fileRead works inside /APPS (FaaS tree readable); .. jail documented on Q0804 (sibling finding 01), not re-measured here.
 - `file_bridge_write` **open** — basic/fetcher fetchFile writes as uid 314 into /APPS; marker write + readback verified on this unit.
 - `root` **achieved** — Key-only SSH root on 8008, boot-persistent via re_sshd autostart (verified cold reboot 2026-12-13). Dropbear 2026.94 aarch64 static-pie (zig cc musl); fill_passwd patch mandatory. Teardown: serviceList.json.bak + rm service + 83 uninstall + rm /APPS/.re_sshd.
+
+**32A4Q — V0008.09.60U.Q0609**
+- `pairing` **working** — RemoteNow MQTT PIN pairing and subsequent control verified by the owner.
+- `launcher` **working** — Lane 1 external-server launcher operational in daily use on a UGREEN DXP2800 NAS using Docker. Native app launching, HDMI switching, standby, reconnect, Home watcher and favorite-button return verified. Launcher and watcher modified from alvidaa v3.3; upstream v4.0 not tested.
 <!-- INVENTORY_DETAIL:END -->
 
 ## Community reports awaiting details
