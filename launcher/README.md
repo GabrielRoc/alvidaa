@@ -65,20 +65,24 @@ One path is untested: odin declares `--alsa-output-device=…`, so audio played 
 a **web page** might open a PCM where a native app does not. That would need a
 deliberate exception to the browser DNS block to test.
 
-## The three launcher lanes
+## Launcher lanes
 
-These are different products, not variants of one file. Do not merge them.
+These are different architectures, not variants of one file. See
+[docs/launcher/LANES.md](../docs/launcher/LANES.md) for the full Two-Lane
+Direction.
 
 | Lane | Where | State |
 | --- | --- | --- |
-| **Canvas launcher** (Lane 1) | `index.html` here | **live** — browser page served by the on-TV bridge, watcher bounce, no root needed |
-| **Native** (Lane 3) | `tools/launcher-host/` — see [IMPLEMENTATIONS.md](../tools/launcher-host/IMPLEMENTATIONS.md) | **proven on three units** — replaces only `route[0].component` for `/Launcher` inside the writable vendor bundle; no bounce, no browser, stock Settings and key dispatch preserved. Two community implementations live there (Free My TV generic, and a 75U8QTUK port), plus our own design, installed and rendering on the reference unit (#35) |
+| **External web launcher (Lane 1)** | `launcher/` + `server/vidaa_server.py` | **Primary no-root default** — served from a Pi/NAS/PC with selectable `homeView` (`next`, `minimal`, `canvas`, `arcglass`), watcher bounce, no root required |
+| **DirectFB C++/GLES3 (Lane 4)** | `backends/directfb-launcher/` — see [DIRECTFB-NATIVE-LAUNCHER.md](../docs/launcher/DIRECTFB-NATIVE-LAUNCHER.md) | **Primary rooted flagship** — standalone C++/GLES3 UI + `app.json` native sideloading; stops stock `hisenseUI`/`SystemUI` completely |
+| **Native Vue/DOM (Lane 3)** | `tools/launcher-host/` — see [IMPLEMENTATIONS.md](../tools/launcher-host/IMPLEMENTATIONS.md) | **Compatibility fallback** — swaps `route[0].component` for `/Launcher` inside the writable vendor bundle (`Free My TV`, `deskbox-home`, `tvOS`, `native-alvidaa`) |
+| **On-TV bridge (Lane 2)** | `bridge/` — see [BRIDGE_DEPLOY.md](../docs/launcher/BRIDGE_DEPLOY.md) | **Retired as launcher** — maintained strictly as an optional on-TV loopback MQTT/HTTP daemon and Homebrew host |
 
-The rule that keeps this clean: **a new launcher is a lane, not a file.** If it
-shares the canvas page's data path, it is a change to `index.html`. If it runs
-inside the vendor home engine, it belongs in `tools/launcher-host/` or a new
-lane directory with its own README — never another `index-*.html` beside the
-live one.
+The rule that keeps this clean: **a new launcher architecture is a lane, not a
+file.** Web views that share the external server's data path live here (under
+`next/` or a dedicated folder like `arcglass/`, wired into `homeView`). Native
+implementations belong in `backends/directfb-launcher/` (Lane 4) or
+`tools/launcher-host/` (Lane 3 fallback).
 
 ## Deploying
 

@@ -41,8 +41,10 @@ Two lanes share one TV:
 | `server/vidaa_server.py` | HTTP + WebSocket + MQTT bridge; `/api/open` loads any URL on the TV; `/api/recon` receives probe reports |
 | `server/pair.py` | the 2024 pairing handshake (cert + dynamic credentials) |
 | `server/tv` | root one-shot/interactive wrapper over dropbear (PATH-fixed) |
-| `bridge/` | on-TV Go daemon: loopback HTTP + WS + local MQTT session (see `bridge/README.md`) |
-| `tools/launcher-host/native-tvos.js` | the tvOS-shaped Home variant (lane 3): the app band at the bottom (wide plates, moving down, ending in the *All Apps* and *Settings* doors), the inputs as a quiet chip line under it, a network indicator, no top menu bar |
+| `bridge/` | optional on-TV Go daemon (Lane 2 retired as launcher): loopback HTTP + WS + local MQTT session & Homebrew host (see `bridge/README.md`) |
+| `backends/directfb-launcher/` | Lane 4 (rooted flagship): standalone DirectFB C++/GLES3 launcher, C++ supervisor, `app.json` sideloading, and software-TV emulator |
+| `tools/homebrew/` | VIDAA Homebrew Channel (`homebrew.py`, `catalog.json`, `native_app_pkg.py`) — hash-verified tiles, binaries, daemons, and Lane 4 native apps |
+| `tools/launcher-host/` | Lane 3 compatibility fallback (Vue/DOM inside stock `hisenseUI`/`SystemUI`): `Free My TV`, `deskbox-home`, `tvOS` (`native-tvos.js`), and `native-alvidaa` |
 | `launcher/recon.html` | the probe page pattern (v1–v8 in git history) |
 | `launcher/hookinstall.html`, `hookcheck.html` | remote hook install/verify |
 | `docs/models/50A51HUV/09.01O.P0813/findings/01…09,11–12` and `docs/research/10-patched-firmware-playbook.md` | canonical record: bridge, privilege map, root primitive, SSH gauntlet, root summary, images, endpoints, patched firmware playbook, firmware notes, cobalt runtime & overlay traps |

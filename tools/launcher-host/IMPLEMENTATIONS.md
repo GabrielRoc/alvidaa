@@ -1,8 +1,15 @@
-# Lane 3 implementations
+# Lane 3 implementations (Compatibility Fallback)
 
-Lane 3 is the native lane: a component that replaces `route[0].component` for
-`/Launcher` inside the writable vendor bundle, so the TV runs a native home
+Lane 3 is the Vue/DOM native lane: a component that replaces `route[0].component`
+for `/Launcher` inside the writable vendor bundle, so the TV runs a native home
 screen instead of a browser page. No bounce, no watcher, no server on the TV.
+
+> **Status:** Under the [Two-Lane Direction](../../docs/launcher/LANES.md),
+> **Lane 4** ([DirectFB C++/GLES3](../../docs/launcher/DIRECTFB-NATIVE-LAUNCHER.md))
+> is the flagship rooted launcher on verified SoCs (`MTK9602`, `MTK9655`). Lane 3
+> stays maintained here as the compatibility fallback for unverified SoCs
+> (`MTK9618`, Novatek `NT72690`, HiSilicon) and for owners who prefer a Vue/DOM
+> variant inside the stock shell.
 
 This directory holds every lane-3 implementation. It is one directory on
 purpose: the route swap, the SDK adapters and the rollback discipline are
@@ -13,12 +20,14 @@ put it on a TV, see [VARIANTS.md](VARIANTS.md).
 
 | Implementation | Author | Target build | Entry point | State |
 | --- | --- | --- | --- | --- |
-| **Free My TV** (generic) | [@JacksonDCollins](https://github.com/JacksonDCollins) | 55A7KAU / `09.09O.P1015` | `free-my-tv-native.js`, `native-web-*.js`, `build-native-web.cjs` | merged, owner-verified on that unit |
-| **Free My TV** (75U8QTUK port) | [@Kingpandacc](https://github.com/Kingpandacc) | 75U8QTUK / `09.60I.Q0813` | `free-my-tv-native-75u8qtuk.js`, `native-platform-75u8qtuk.js`, `build-native-75u8qtuk.cjs` | merged, owner-verified on that unit |
-| **Free My TV** (U09.09 operation-ui) | [@aleskxyz](https://github.com/aleskxyz) | 75U7KQ / `09.09O.P0930` (CHB) | `build-native-09o.cjs`: `native-platform.js` + `free-my-tv-native-75u8qtuk.js` | owner-verified; `getCurrentShowApps` like generic, vidaahub icons like 75U8 port |
-| **alvidaa design** | this repo | any build with the writable bundle | `native-alvidaa.js`, `native-platform.js`, `build-native-alvidaa.cjs` | **installed and rendering** on 50A51HUV / `09.01O.P0813` (2026-11-09); input switch, apps overlay and Settings pending. See [NATIVE-ALVIDAA.md](NATIVE-ALVIDAA.md) and issue #35 |
-| **alvidaa design** (55A60QUV) | this repo | 55A6NV / `V0000.09.60L.Q0623` (CHB, MTK9603) | `build-native-alvidaa-55a60quv.cjs`: `native-platform-75u8qtuk.js` + `native-alvidaa.js` | owner-verified for app launch, tested inputs/sources, system Settings and Back during current boot; rollback and reinstall passed; reboot persistence untested. See the model's [finding 07](../../docs/models/55A60QUV/V0000.09.60L.Q0623/findings/07-lane3-native-home-preflight.md) |
-| **tvOS design** | this repo | 55M650ME / `V0000.09.09C.P0930` | `native-tvos.js`, `native-platform.js`, `build-native-tvos.cjs` | **installed and rendering** on 55M650ME (2026-12-09) over the root channel. A tvOS-shaped Home: the app row on top (half-size plates, scrolling sideways, ending in the *All Apps* and *Settings* doors), the inputs as a quiet scrolling line under it, a network indicator top-left, no top menu bar. See the model's guide |
+| **Free My TV** (generic) | [@JacksonDCollins](https://github.com/JacksonDCollins) | 55A7KAU / `09.09O.P1015`, 50A51HUV / `09.01O.P0813` | `free-my-tv-native.js`, `native-platform.js`, `build-native.cjs` | merged, owner-verified on both units |
+| **Free My TV** (75U8QTUK port) | [@Kingpandacc](https://github.com/Kingpandacc) | 75U8QTUK / `09.60I.Q0813`, 50U7DSE / `09.62N.Q0923` | `free-my-tv-native-75u8qtuk.js`, `native-platform-75u8qtuk.js`, `build-native-75u8qtuk.cjs` | merged, owner-verified on both units |
+| **Free My TV** (U09.09 operation-ui) | [@aleskxyz](https://github.com/aleskxyz) | 75U7KQ / `09.09O.P0930` (CHB), 65A67GEVS / `09.09O.P0930` | `build-native-09o.cjs`: `native-platform.js` + `free-my-tv-native-75u8qtuk.js` | owner-verified; `getCurrentShowApps` like generic, vidaahub icons like 75U8 port |
+| **Free My TV** (web parity) | [@roelven](https://github.com/roelven) | 50U7DSE / `V0000.09.62N.Q0923` | `native-web-*.js`, `native-platform-75u8qtuk.js`, `build-native-web-50u7dse.cjs` | owner-verified on 50U7DSE (`free-my-tv-web-50u7dse`) |
+| **Deskbox native Home** | [@lhenr1que](https://github.com/lhenr1que) | 43Q60QUV / `V0000.09.60L.Q0623` | `deskbox-home.js`, `native-platform-75u8qtuk.js`, `build-native-deskbox-home.cjs` | owner-verified on 43Q60QUV (`deskbox-home`): console-style Home, wallpapers, 11-app favorites row, remappable keys, EN/pt-BR |
+| **alvidaa design** | this repo | 50A51HUV / `09.01O.P0813`, 55M650ME / `V0000.09.09C.P0930` | `native-alvidaa.js`, `native-platform.js`, `build-native-alvidaa.cjs` | installed and rendering on both units. See [NATIVE-ALVIDAA.md](NATIVE-ALVIDAA.md) |
+| **alvidaa design** (55A60QUV) | this repo | 55A6NV / `V0000.09.60L.Q0623` (CHB, MTK9603) | `build-native-alvidaa-55a60quv.cjs`: `native-platform-75u8qtuk.js` + `native-alvidaa.js` | owner-verified for app launch, tested inputs/sources, system Settings and Back during current boot; rollback and reinstall passed. See the model's [finding 07](../../docs/models/55A60QUV/V0000.09.60L.Q0623/findings/07-lane3-native-home-preflight.md) |
+| **tvOS design** | [@SGNight](https://github.com/SGNight) | 55M650ME / `V0000.09.09C.P0930`, `V0000.09.62Q.Q1012` | `native-tvos.js`, `native-platform.js`, `build-native-tvos.cjs` | verified on 55M650ME (`tvos`): bottom app band with wide plates, All Apps & Settings doors, quiet input chip line, network indicator |
 
 The Free My TV variants are the same product: an offline clock-and-shelf home
 that lists apps and inputs through the vendor SDK and opens the real stock

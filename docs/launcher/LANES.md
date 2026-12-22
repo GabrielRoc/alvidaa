@@ -23,7 +23,7 @@ move to legacy/compatibility status:
      stays functional and documented for SoCs where Lane 4 is not yet
      hardware-verified (`MTK9618`, Novatek `NT72690`, HiSilicon) and for owners
      who specifically want Vue/DOM variants (`Free My TV`, `deskbox-home`,
-     `native-alvidaa`), with explicit archiving criteria once multi-SoC
+     `tvOS`, `native-alvidaa`), with explicit archiving criteria once multi-SoC
      validation completes.
 
 Owned by the launcher lane; the root plumbing underneath Lane 2 is recorded
@@ -47,15 +47,30 @@ and [LAUNCHER_V2.md](LAUNCHER_V2.md).
 - `server/vidaa_server.py` (port 8770 prod, 8765 dev) does everything: MQTT/TLS
   bridge to RemoteNow (token auth + auto-refresh), HTTP static + WebSocket,
   `/icon/*` proxy, config-driven allowlist, and the home watcher.
-- The TV gets one installed web app ("Home") whose URL points at the server.
-  When the watcher sees the VIDAA home state it (re)launches that app, so the
-  browser lands on the launcher page. The ~1s stock-home flash before the
-  bounce is inherent to this lane.
-- `server/config.json` drives it; **`watcher.enabled: true` is what makes the
-  home bounce work**. Config keys: `only`, `hidden`, `rename`, `shortcuts`,
-  `watcher` (`app`, `interval`, `cooldown`).
-- This lane is what the pairing flow (`server/pair.py`) exists for, and what
-  `docs/DEPLOY.md` describes end to end.
+- **Configurable launcher views (`homeView`):** `server/config.json` selects
+  what `/` serves via an allowlisted `"homeView"` key:
+  - `"next"` *(default)* → `launcher/next/app.html` (two-row launcher with
+    remote-navigable `/settings.html` gear)
+  - `"minimal"` → `launcher/next/minimal.html` (flat matte-dark, low-allocation
+    D-pad UI)
+  - `"canvas"` → `launcher/index.html` (1920×1080 single-canvas layout)
+  - `"arcglass"` → `launcher/arcglass/index.html` (wallpaper-backed 6-app dock)
+- **TV installation:** the TV gets one installed web app ("Home", `vidaa-home`)
+  whose URL points at the server.
+  - On older firmware (`09.01` / `09.09`), open `http://<server>:<port>/` in
+    the TV browser and click `+ INSTALL AS APP`.
+  - On `09.60+` firmware where direct browser self-install returns
+    `503 appconfig`, use `/install-alvidaa-home.html` with `serverUrl` set in
+    `server/config.json` (see [ALVIDAA-HOME-INSTALL.md](ALVIDAA-HOME-INSTALL.md)).
+- **Home-button return:** when the watcher sees the VIDAA home state it
+  (re)launches `vidaa-home`. The ~1s stock-home flash before the bounce is
+  inherent to this lane. `watcher.enabled: true` in `server/config.json` turns
+  it on (shipped `false` by default); `/settings.html` lets you adjust the
+  Home-button delay or pause/resume the watcher with the TV remote.
+- Config keys: `homeView`, `serverUrl`, `only`, `hidden`, `rename`, `inputs`,
+  `shortcuts`, `watcher` (`enabled`, `app`, `interval`, `cooldown`).
+- Pairing (`server/pair.py`) and Pi/systemd deployment are covered in
+  [DEPLOY.md](DEPLOY.md).
 
 ## Primary Lane B — Lane 4: DirectFB C++/GLES3 native launcher (rooted flagship)
 
@@ -65,16 +80,22 @@ Lane 4 ([DIRECTFB-NATIVE-LAUNCHER.md](DIRECTFB-NATIVE-LAUNCHER.md),
 - **Zero browser/DOM overhead:** Stops `hisenseUI` / `SystemUI` and runs a
   standalone C++ root supervisor (`alvidaa-supervisor`) plus unprivileged UID 311
   UI (`alvidaa-ui`) directly over DirectFB/Fusion + Mali GLES3 (`~17 ms` warm
-  focus frames on MTK9602, compressed `FRA2` on-disk assets).
-- **Multi-SoC hardware coverage:** Live-verified on **55A7KAU**
-  (`V0000.09.09O.P1015`, MTK9602), **50A51HUV** (`09.01O.P0813`, MTK9602,
-  NA/SA), and **100U7SAU** (`V02.09.50U.Q0311`, MTK9655 `SystemUI` via
-  `auto-systemui` `trial`).
+  focus frames on MTK9602, compressed `FRA2` on-disk assets, HDMI1–HDMI4 inputs).
+- **Prebuilt deployment:** Releases ship `alvidaa-directfb-armv7.tar.gz` so no
+  cross-compiler is needed. `install-standalone.py` auto-probes the TV over SSH
+  and runs a zero-write RAM `trial` before a 1-command persistent `install`
+  (installing under `/APPS/alvidaa/directfb`).
+- **Multi-SoC hardware coverage:** Tracked in the dedicated `DirectFB` column of
+  [inventory.json](../research/inventory.json) / [TESTED-MODELS.md](../research/TESTED-MODELS.md).
+  Live-verified on **55A7KAU** (`V0000.09.09O.P1015`, MTK9602), **50A51HUV**
+  (`09.01O.P0813`, MTK9602, NA/SA), and **100U7SAU** (`V02.09.50U.Q0311`,
+  MTK9655 `SystemUI` via `auto-systemui` `trial`).
 - **Native `app.json` sideloading & Homebrew unification:** Launches ARMv7
   native binaries (`runAs: "ui"` with DirectFB + ALSA permissions, or `"root"`)
   as `native_<id>` tiles directly from the Apps grid, unifying with the
-  [VIDAA Homebrew Channel](../../tools/homebrew/README.md) (`tools/homebrew/`)
-  and `sdl2-vidaa` (Discussion #162).
+  [VIDAA Homebrew Channel](../../tools/homebrew/README.md) (`tools/homebrew/`,
+  including `vidaa-doom`, `vidaa-gzdoom`, `vidaa-livetv-hdhr`, and
+  `native-starter`) and `sdl2-vidaa` (Discussion #162).
 - **Reversibility:** `trial` runs bounded in RAM with watchdog recovery to stock
   UI; persistent installs support `disable`/`enable`/`uninstall` with verified
   file/mount restoration (and marker-guarded reboot restore where stock
@@ -92,89 +113,49 @@ expansion:
   - SoCs where Lane 4 is not yet hardware-verified: **MTK9618**, **Novatek
     `NT72690`**, and **HiSilicon** models.
   - Owners who prefer Vue/DOM variants inside the stock shell (**`Free My TV`**,
-    **`deskbox-home`**, or **`native-alvidaa`**).
+    **`deskbox-home`**, **`tvOS`**, or **`native-alvidaa`**) — managed via
+    `tools/launcher-host/native-install.cjs` (including SSH-less rooted sets
+    using [vidaa-su](../../tools/vidaa-su/README.md)).
 - **Explicit archiving criteria:** `tools/launcher-host/` will move to archived
   status only once:
-  1. Lane 4 passes persistent boot-hook verification on **MTK9655** (`100U7SAU`) — enforcing-SELinux `runAs: "ui"` `app.json` sideloading (`doom` + `gzdoom`) is already live-verified by `@rtype-cpu` in Discussion #103; and
+  1. Lane 4 passes persistent boot-hook verification on **MTK9655** (`100U7SAU`)
+     — enforcing-SELinux `runAs: "ui"` `app.json` sideloading (`doom` +
+     `gzdoom`) is already live-verified by `@rtype-cpu` in Discussion #103; and
   2. **MTK9618** and non-MTK SoCs (**Novatek `NT72690`**, **HiSilicon**) have
      either completed Lane 4 hardware verification or been formally classified as
      requiring Lane 3 permanently.
 
-## Legacy / Daemon-Only — Lane 2: native on-TV (`bridge/`, retired as launcher)
+## Legacy / Daemon-Only — Lane 2: on-TV bridge (`bridge/`, retired as launcher)
 
 **Status:** **Retired as a launcher lane.** Do not add new browser-watcher bounce
-launcher features here. `bridge/` (`alvidaa-bridge`) remains maintained strictly
-as an optional **on-TV loopback MQTT/HTTP daemon and Homebrew host** (serving
-`/status.html`, `/homebrew.html`, and local MQTT/HTTP endpoints).
+launcher features here. `bridge/` (`alvidaa-bridge`, static ARMv7 Go built via
+`tools/build-bridge.sh`) remains maintained strictly as an optional **on-TV
+loopback MQTT/HTTP daemon and Homebrew host** serving `/status.html`,
+`/homebrew.html`, and local MQTT/HTTP endpoints (`/api/health`, `/api/state`,
+`/api/launch`, `/api/source`, `/api/open`). See [BRIDGE_DEPLOY.md](BRIDGE_DEPLOY.md).
 
-Historical boot-chain and browser-bounce notes are preserved below for existing
-setups and `bridge/` maintenance:
+<details>
+<summary>Historical Lane 2 boot-chain, cache, and maintenance notes (for existing bridge setups)</summary>
 
-Boot chain (hook v14 in repo — template `tools/otaTest-hook.sh` and installers
-`launcher/hookinstall.html` / `launcher/hookinstall-e7qtuk.html`; all under
-`/var/local/`): network wait → `tvtools`
-(static busybox/dropbear) → dropbear on :2222 → **`alvidaa-bridge`**
-(`bridge/`, static armv7 Go, `tools/build-bridge.sh`): HTTP static + WS hub
-+ MQTT TLS client + icon cache, config at `/var/local/alvidaa/config.json`,
-keys at `/var/local/alvidaa/keys/`, assets at `/var/local/alvidaa/launcher/`,
-log at `/var/local/alvidaa/bridge.log`. Full API parity with the Python
-server (`/api/health`, `/api/state`, `/api/launch`, `/api/source`, `/api/open`).
+- **Boot chain (hook v14, `tools/otaTest-hook.sh`):** network wait → `tvtools`
+  (static busybox/dropbear) → dropbear on `:2222` → `alvidaa-bridge` reading
+  `/var/local/alvidaa/config.json`, keys in `/var/local/alvidaa/keys/`, static
+  assets in `/var/local/alvidaa/launcher/`, log at `/var/local/alvidaa/bridge.log`.
+- **No `hisenseUI` shell injection:** The reference MTK9602 Cobalt build has no
+  `HTMLCanvasElement` ([findings 12 §7](../models/50A51HUV/09.01O.P0813/findings/12-overlay-and-cobalt-runtime.md)),
+  so `/APPS/channelA/hisenseUI/index.html` must stay pristine (backup kept in
+  `index.html.alvidaa-bak`). `launcher/alvidaa-remote.js` and
+  `tools/deploy-overlay.sh` are retired legacy artifacts — neither Lane 1 nor
+  `bridge/` loads `alvidaa-remote.js`.
+- **Loopback bounce & `watcher.enabled`:** Legacy Lane 2 setups point `vidaa-home`
+  at `http://127.0.0.1:8770/` with `watcher.enabled: true` in
+  `/var/local/alvidaa/config.json`. `bridge/state.go` prefers the loopback URL
+  so a stale external-server entry on the same port cannot win; re-pointing
+  `vidaa-home` takes effect after a reboot (`/var/local/tvtools/busybox reboot -f`).
+- **Compiled-JS cache trap:** Odin/Cobalt caches compiled JS by URL; after
+  updating files under `/var/local/alvidaa/launcher/`, clear
+  `/var/local/hisenseUI/cobalt_home/*` and reboot.
+- **One MQTT session per credential set:** Never run `server/vidaa_server.py`
+  and on-TV `alvidaa-bridge` with the same paired identity simultaneously.
 
-The screen path is the **browser** (odin), not the home engine: this Cobalt
-build ships no `HTMLCanvasElement` at all (findings 12 §7), so canvas
-overlays inside `hisenseUI` are impossible on this model. The shell
-(`/APPS/channelA/hisenseUI/index.html`) must stay **pristine** (pristine
-copy kept in `index.html.alvidaa-bak`) — any injected script there runs in
-every web context and, once dead, darkens home and all apps until reboot.
-`tools/deploy-overlay.sh` remains as a recovery/retired tool.
-
-Takeover works like Lane 1, hosted entirely on the TV: the installed web
-app ("Home", appId `vidaa-home`, registered in `/APPS/websdk/Appinfo.json`)
-points at `http://127.0.0.1:8770/`; the bridge's watcher (enabled) sees
-`statetype == remote_launcher` and launches that app, so odin lands on the
-launcher. `bridge/state.go launchHome` prefers the loopback URL explicitly,
-so a stale external-server entry carrying the same port can never win.
-Note the TV framework caches its app list across installs — an
-`INSTALL AS APP` re-point only takes effect after a reboot.
-
-`watcher.enabled: true` in `/var/local/alvidaa/config.json` is **required**
-in this lane. The 2026-11-04 "gray screen" incident was the old Pi-pointed
-entry winning the launch after the external server died; the loopback-pref
-matcher plus a re-pointed web app is the fix.
-
-## Shared asset: `launcher/alvidaa-remote.js` (Lane 1 & legacy Lane 2)
-
-One script powers the canvas launcher page in Lane 1 (and legacy Lane 2 setups).
-A change for on-TV `bridge/` users must land in **two** places to take effect:
-
-1. repo `launcher/alvidaa-remote.js` (source of truth, commit + push),
-2. `/var/local/alvidaa/launcher/alvidaa-remote.js` (on-TV bridge assets).
-
-Nothing goes into the `hisenseUI` shell anymore (see findings 12 §7). And
-because the Cobalt compiled-JS cache is stale-by-URL, any script change on
-the TV needs `rm -rf /var/local/hisenseUI/cobalt_home/*` + reboot — even
-though the launcher itself renders in odin, the home engine also compiles
-what it loads.
-
-Bridge constraint: **XHR is banned** in any home-engine page (Cobalt deadlocks
-after a CORS preflight — findings 12 §3); all control data flows over the
-WebSocket. Keep the WS retry loop (`≤8s`, forever) intact — the bridge comes
-up well after the home engine loads at boot, so the overlay must out-wait it.
-
-## Maintenance rules
-
-- **One MQTT session per credential set** (both lanes — client_id is baked
-  into the `his$…` auth). Never run the Python server and the on-TV bridge
-  with the same identity at the same time.
-- Never edit TV files in place on the device; always fetch → patch → push →
-  md5-verify (`tools/deploy-overlay.sh` remains as a recovery/retired tool;
-  nothing goes into the `hisenseUI` shell — see
-  [findings 12 §7](../models/50A51HUV/09.01O.P0813/findings/12-overlay-and-cobalt-runtime.md)).
-- Reboots go through `/var/local/tvtools/busybox reboot -f` (findings 12 §4).
-- On boot, `hisenseUI` loads at t≈5s; hook v12 starts the bridge early
-  (~t≈15s, before the LAN wait — loopback MQTT needs no network). The
-  framework's app list populates when the UI stack is ready, so the first
-  Home press after a cold boot may precede the first successful bounce;
-  the watcher (1s poll) bounces from then on. VIDAA resumes the last
-  active input on boot, so the auto-bounce only fires once you actually
-  enter home.
+</details>

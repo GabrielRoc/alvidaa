@@ -77,6 +77,7 @@ Setup depends on your TV's firmware and whether you're staying no-root or using 
 git clone https://github.com/carteakey/alvidaa && cd alvidaa
 
 # 1. Extract the 2024 client cert from res/raw/client_mobile_android.p12 (VIDAA Android APK)
+mkdir -p server/keys
 openssl pkcs12 -legacy -in client_mobile_android.p12 \
   -passin pass:186e990688070325a1c4b0ce275d2388 \
   -clcerts -nokeys -out server/keys/vidaa_cert.pem

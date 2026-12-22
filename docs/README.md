@@ -11,20 +11,21 @@ a filterable index. Generated from this tree by
 |---|---|
 | [`models/`](models/README.md) | Model- and firmware-specific root guides, evidence and modding notes. Start with the exact model **and** firmware string. |
 | [`research/`](research/) | Cross-model material: the firmware inventory, method catalogue, tested-models guide and the patched-firmware playbook. |
-| [`launcher/`](launcher/) | Launcher deployment and the on-TV launcher v2 roadmap. |
+| [`launcher/`](launcher/) | Two-lane launcher architecture ([LANES.md](launcher/LANES.md)): Lane 1 no-root deployment (`DEPLOY.md`, `ALVIDAA-HOME-INSTALL.md`), Lane 4 DirectFB flagship (`DIRECTFB-NATIVE-LAUNCHER.md`), and legacy daemon notes. |
 | [`project/`](project/) | The project story and the AI prompt ladder. |
-| [`../tools/`](../tools/) | The scripts the guides reference — pairing, installers, build helpers. |
+| [`../tools/`](../tools/) | Pairing, installers, Lane 3 compatibility fallback (`launcher-host/`), [Homebrew Channel](../tools/homebrew/README.md), [vidaa-su](../tools/vidaa-su/README.md), and build helpers. |
 
 ## Where to start
 
 | If you want to… | Read |
 |---|---|
-| replace your home screen, no root | [the launcher quickstart](../README.md#quickstart--the-launcher) |
+| replace your home screen, no root (Lane 1) | [Getting started (Lane 1)](../README.md#quickstart--the-launcher) · [09.60+ install](launcher/ALVIDAA-HOME-INSTALL.md) · [Pi/systemd deploy](launcher/DEPLOY.md) |
+| replace your home screen, rooted flagship (Lane 4) | [DirectFB native launcher](launcher/DIRECTFB-NATIVE-LAUNCHER.md) · [Two-lane architecture](launcher/LANES.md) |
 | root the TV | [`models/`](models/README.md) — match model **and** firmware, then [`../SECURITY.md`](../SECURITY.md) |
-| see what works on which TV | [the tested-model matrix](../README.md#tested-models) and [`research/EXPLOITS.md`](research/EXPLOITS.md) |
+| see what works on which TV | [the tested-model matrix](../README.md#tested-models), [`research/TESTED-MODELS.md`](research/TESTED-MODELS.md), and [`research/EXPLOITS.md`](research/EXPLOITS.md) |
+| sideload native apps / tiles | [VIDAA Homebrew Channel](../tools/homebrew/README.md) |
 | report your TV | [`research/TESTED-MODELS.md`](research/TESTED-MODELS.md) — PR, not issue |
 | understand how it was found | [`project/STORY.md`](project/STORY.md) and the [prompt ladder](project/HACK-YOUR-OWN.md) |
-| work on the launcher itself | [`launcher/DEPLOY.md`](launcher/DEPLOY.md), [`launcher/LANES.md`](launcher/LANES.md) |
 
 ## Cross-model references
 
