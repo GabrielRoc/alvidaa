@@ -10,6 +10,10 @@
  *      connection is the one failure a knock can fix - so the client has
  *      to knock, and it has to knock on the *connection* failure, not on
  *      an authentication failure.
+ *   3. the fallback: the shell lane takes over only when the command
+ *      lane failed *before* the command was sent. Once the command is
+ *      on the wire the TV may have run it, and running it a second time
+ *      is the caller's decision, not the transport's.
  */
 'use strict';
 const test = require('node:test');
@@ -196,4 +200,118 @@ test('no token means no knock and a clear error', async () => {
       { host: '127.0.0.1', suPort: port, cmdPort: port, wakePort: 9, tokenFile: '/nonexistent/token' },
       'echo hi'),
     /no token for the root lane/);
+});
+
+/* The fallback rule: the shell lane is for a command lane that is not
+ * there, not for a command lane that died halfway. */
+
+test('a command lane that closes after the command was sent never reaches the shell lane', async () => {
+  // The daemon takes the command and then hangs up: the TV may have run
+  // it.  The shell lane must not run it a second time - the caller
+  // decides, not the transport.
+  const file = tokenFile();
+  const challenge = crypto.randomBytes(16).toString('hex');
+  const seen = {};
+  const shellHits = [];
+
+  // The shell lane: any connection here is the bug this test is about.
+  const shell = await listen(socket => {
+    shellHits.push(socket);
+    socket.write('CHALLENGE ' + challenge + '\n');
+  });
+
+  // The command lane: the handshake goes through, the command is taken,
+  // and then the daemon closes the connection without an answer.
+  const cmd = await listen(socket => {
+    socket.write('CHALLENGE ' + challenge + '\n');
+    let buffer = '';
+    socket.on('data', chunk => {
+      buffer += chunk.toString('utf8');
+      const at = buffer.indexOf('\n');
+      if (at < 0) return;
+      const line = buffer.slice(0, at).trim();
+      buffer = buffer.slice(at + 1);
+      if (!seen.auth) {
+        seen.auth = true;
+        socket.write('AUTHOK\n');
+        return;
+      }
+      seen.command = line;
+      socket.destroy();
+    });
+  });
+
+  try {
+    await assert.rejects(
+      () => rc.workerTask({
+        host: '127.0.0.1',
+        port: shell.port,
+        cmdPort: cmd.port,
+        wakePort: 9,
+        tokenFile: file,
+        command: 'echo hi'
+      }),
+      /after the request was sent/,
+      'the failure must say the command may already have run');
+    assert.ok(seen.command, 'the command must have reached the daemon');
+    assert.equal(shellHits.length, 0,
+      'the shell lane must not be used once the command was sent');
+  } finally {
+    shell.server.close();
+    cmd.server.close();
+    fs.unlinkSync(file);
+  }
+});
+
+test('a command lane that is not there hands the command to the shell lane', async () => {
+  // The other half of the rule: a command lane that never got the
+  // command (here: it answers the handshake with rubbish) leaves the TV
+  // with nothing to run, so the shell lane may serve it.
+  const file = tokenFile();
+  const challenge = crypto.randomBytes(16).toString('hex');
+  const seen = {};
+
+  const cmd = await listen(socket => {
+    socket.write('NOT-A-CHALLENGE\n');
+  });
+
+  const shell = await listen(socket => {
+    socket.write('CHALLENGE ' + challenge + '\n');
+    let buffer = '';
+    socket.on('data', chunk => {
+      buffer += chunk.toString('utf8');
+      const at = buffer.indexOf('\n');
+      if (at < 0) return;
+      const line = buffer.slice(0, at).trim();
+      buffer = buffer.slice(at + 1);
+      if (!seen.auth) {
+        seen.auth = true;
+        socket.write('AUTHOK\n');
+        return;
+      }
+      seen.command = line;
+      const tok = (line.match(/===BEGIN' '([0-9a-f]+)===/) || [])[1];
+      assert.ok(tok, 'the command must carry the markers');
+      socket.write('===BEGIN' + tok + '===\nfrom the shell lane\n===STATUS' + tok + '===\n0\n===END' + tok + '===\n');
+      socket.end();
+    });
+  });
+
+  try {
+    const result = await rc.workerTask({
+      host: '127.0.0.1',
+      port: shell.port,
+      cmdPort: cmd.port,
+      wakePort: 9,
+      tokenFile: file,
+      command: 'echo hi'
+    });
+    assert.equal(result.lane, 'shell', 'the shell lane must serve the command');
+    assert.equal(result.output, 'from the shell lane\n');
+    assert.ok(seen.command, 'the shell lane must have been asked to run it');
+  } finally {
+    cmd.server.close();
+    shell.server.close();
+    fs.unlinkSync(file);
+  }
 });

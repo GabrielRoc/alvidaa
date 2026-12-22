@@ -35,6 +35,7 @@ const cp = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const neverTouch = require('./never-touch.cjs');
 
 const DEFAULT_SU_PORT = 2323;
 const DEFAULT_CMD_PORT = 2324;
@@ -169,6 +170,14 @@ function token() {
   return crypto.randomBytes(6).toString('hex');
 }
 
+/* The never-touch rules, host side. The daemon refuses them on the command
+ * lane, but the shell lane is a plain root shell with no rules of its own,
+ * so the transport has to refuse a forbidden path itself before it hands
+ * the path to that lane. */
+function assertSafe(remotePath) {
+  neverTouch.assertSafe(remotePath);
+}
+
 /* Wait, without blocking the event loop. */
 function delay(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -180,6 +189,26 @@ function delay(ms) {
  * broken lane, and it is the one failure a knock can fix. */
 function isAsleep(error) {
   return Boolean(error) && error.asleep === true;
+}
+
+/* A failure that happened after the command went out on the wire. The TV
+ * may have run it already, so it must not be run a second time - the
+ * caller decides what to do about it. The error carries the fact
+ * (error.sent), the same way the sleeping lane carries its own
+ * (error.asleep). */
+function isSent(error) {
+  return Boolean(error) && error.sent === true;
+}
+
+/* Mark a failure as "the request was already sent". */
+function sentFailure(error) {
+  const wrapped = error instanceof Error ? error : new Error(String(error));
+  wrapped.sent = true;
+  if (typeof wrapped.message === 'string' && !wrapped.message.includes('after the request was sent')) {
+    wrapped.message = 'the command lane failed after the request was sent (' + wrapped.message +
+      ') - the TV may have acted on it already, so it is not repeated here';
+  }
+  return wrapped;
 }
 
 /* --- the command lane (inside the worker) ------------------------------ */
@@ -316,7 +345,13 @@ function makeReader(socket) {
 }
 
 /* Run a command on the command lane. With input, the payload is sent after
- * the daemon's ready line (EXECIN). */
+ * the daemon's ready line (EXECIN).
+ *
+ * The failure matters as much as the result. A failure *before* the command
+ * went out means the TV never saw it, and the caller may serve it another
+ * way. A failure *after* that point means the TV may have run it already, so
+ * the error is marked (error.sent) and the caller decides - the transport
+ * never runs a command twice on its own. */
 async function cmdExec(opts, command, stdin) {
   const socket = await connectCmd(opts);
   const reader = makeReader(socket);
@@ -330,13 +365,19 @@ async function cmdExec(opts, command, stdin) {
     }
     const frame = await reader.frame();
     return { status: frame.status, body: frame.body };
+  } catch (error) {
+    throw sentFailure(error);
   } finally {
     socket.destroy();
   }
 }
 
 /* Write a file onto the TV: raw bytes after the ready line, nothing
- * base64-encoded and nothing through a shell. */
+ * base64-encoded and nothing through a shell.
+ *
+ * A failure after the PUSH line went out is marked (error.sent): the daemon
+ * may have written the file already, so the transport does not push it a
+ * second time through the shell lane. */
 async function cmdPush(opts, remotePath, data, mode) {
   const socket = await connectCmd(opts);
   const reader = makeReader(socket);
@@ -350,12 +391,19 @@ async function cmdPush(opts, remotePath, data, mode) {
       throw new Error('push failed: ' + frame.body.toString('utf8').trim());
     }
     return frame.body.toString('utf8').trim();
+  } catch (error) {
+    throw sentFailure(error);
   } finally {
     socket.destroy();
   }
 }
 
-/* Read a file off the TV: the body is raw bytes. */
+/* Read a file off the TV: the body is raw bytes.
+ *
+ * A failure after the PULL line went out is marked (error.sent): the daemon
+ * may already have read the file - and it may have refused it (the
+ * never-touch rules apply to reads too), so the transport does not read it
+ * again through the shell lane behind the daemon's back. */
 async function cmdPull(opts, remotePath) {
   const socket = await connectCmd(opts);
   const reader = makeReader(socket);
@@ -368,6 +416,8 @@ async function cmdPull(opts, remotePath) {
       );
     }
     return frame.body;
+  } catch (error) {
+    throw sentFailure(error);
   } finally {
     socket.destroy();
   }
@@ -583,8 +633,13 @@ async function workerTask(options) {
       const answer = await cmdPush(opts, options.write, options.data, options.mode);
       return { status: 0, output: answer, lane: 'command' };
     } catch (error) {
-      // The command lane is not there, or refused the write: the shell
-      // lane takes over, where an upload travels as base64 chunks.
+      // The shell lane only takes over when the command lane failed
+      // *before* the file went out (the connect or the handshake): the
+      // TV never saw it, so nothing was written. Once the PUSH line is
+      // on the wire the daemon may have written the file already, and
+      // writing it a second time is not this transport's decision.
+      if (isSent(error)) throw error;
+      assertSafe(options.write);
       await writeRemote(opts, options.write, options.data, null, options.mode);
       return { status: 0, output: '', lane: 'shell' };
     }
@@ -599,6 +654,12 @@ async function workerTask(options) {
         lane: 'command'
       };
     } catch (error) {
+      // Same rule as the write: the shell lane reads the file only when
+      // the command lane never got the request. A daemon that refused
+      // the read (the never-touch rules) has said no, and reading it
+      // through the shell lane would go around that refusal.
+      if (isSent(error)) throw error;
+      assertSafe(options.pull);
       const result = await runCommand(opts, 'cat ' + options.pull);
       if (result.status !== 0) {
         throw new Error('cannot read ' + options.pull + ' over the root channel (status ' + result.status + ')');
@@ -621,6 +682,10 @@ async function workerTask(options) {
       lane: 'command'
     };
   } catch (error) {
+    // The fallback is for a lane that is not there, not for a lane that
+    // died halfway: once the command was on the wire the TV may have run
+    // it, and running it again is the caller's call, not ours.
+    if (isSent(error)) throw error;
     const stdinPath = stdin && stdin.length ? await uploadStdin(opts, stdin) : null;
     const result = await runCommand(opts, command, DEFAULT_TIMEOUT_MS, stdinPath);
     return { status: result.status, output: result.output, lane: 'shell' };
@@ -774,7 +839,12 @@ function remote(opts) {
   };
 }
 
-module.exports = { su, writeFile, remote, runCommand, framed, DEFAULT_SU_PORT, DEFAULT_CMD_PORT };
+/* workerTask is exported for the tests: the fallback rule lives in it,
+ * and a test has to be able to ask "did the shell lane serve this?" */
+module.exports = {
+  su, writeFile, remote, runCommand, framed, workerTask,
+  DEFAULT_SU_PORT, DEFAULT_CMD_PORT
+};
 
 if (require.main === module) {
   const argv = process.argv.slice(2);

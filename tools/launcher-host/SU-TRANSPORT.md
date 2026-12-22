@@ -35,6 +35,34 @@ Inside the transport there are two ways to reach the TV:
 The caller never has to know which one served the call: the transport tries
 the command lane first and falls back.
 
+## When the fallback happens — and when it does not
+
+The fallback is for a lane that is **not there**, not for a lane that died
+halfway. The line that decides it is the moment the request went out on
+the wire:
+
+| The command lane… | What the transport does |
+| --- | --- |
+| cannot be reached (the connect fails), or the handshake fails | the shell lane takes over — the TV never saw the command |
+| took the command and then failed (the connection dropped, the 120 s idle timeout ran out, the daemon refused the request) | **throws** — the TV may have run it already |
+
+A command that ran twice is not a retry, it is a second run: an install
+step that moves or replaces a file does it twice, and the second one sees
+a half-written state. So the transport never repeats a command on its own.
+After the request was sent the caller decides: the error says so
+(`the command lane failed after the request was sent …`), and the shell
+lane stays out of it.
+
+The same rule covers the file lanes. A `PUSH` that failed after the line
+went out is not re-pushed through the shell lane, and a `PULL` that the
+daemon **refused** (the never-touch rules apply to reads as well) is not
+read behind the daemon's back — the daemon's refusal is a refusal, not a
+hint.
+
+The shell lane is a plain root shell with no rules of its own, so the
+transport refuses a never-touch path itself (`never-touch.json`) before it
+hands the path to that lane.
+
 ## Why the API is synchronous
 
 The installer is synchronous: it reads a command's output and compares the
@@ -75,6 +103,10 @@ file's checksum by one byte.
 * **A file upload on the shell lane is base64 in chunks**, one chunk per
   command (24 KB): the shell's line limit refuses a 400 KB line, and the
   quadratic echo makes it unusable anyway.
+* **A command is never run twice.** If the command lane fails after the
+  command was sent, the transport throws instead of falling back to the
+  shell lane — the TV may have run it already, and the second run would
+  be the one that breaks something.
 * **A command with input** (`cat > file` with data on stdin) travels as
   base64 on the shell lane and as `EXECIN` on the command lane.
 * **`--no-watcher` is required on a TV with no bridge.** The installer's

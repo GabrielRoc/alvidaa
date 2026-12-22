@@ -72,7 +72,9 @@ Two lanes share one TV:
   `vidaa-su --host <ip> status` for the adb-shaped lane, or
   `node tools/launcher-host/native-install.cjs … --transport su` for the
   installer. The transport prefers the command lane and falls back to the
-  shell lane; see `tools/launcher-host/SU-TRANSPORT.md`.
+  shell lane — but only when the command lane failed *before* the command
+  was sent; after that it throws, so a command never runs twice. See
+  `tools/launcher-host/SU-TRANSPORT.md`.
 - Load any page on the TV: `curl "http://<server>:8770/api/open?url=…"`.
 - MQTT traps: subscribe to **exact topics** (wildcards silently denied);
   list payloads are JSON **arrays**; one session per credential set;
