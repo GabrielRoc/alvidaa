@@ -1377,6 +1377,78 @@
         "pairing": "RemoteNow MQTT PIN pairing and subsequent control verified by the owner.",
         "launcher": "Lane 1 external-server launcher operational in daily use on a UGREEN DXP2800 NAS using Docker. Native app launching, HDMI switching, standby, reconnect, Home watcher and favorite-button return verified. Launcher and watcher modified from alvidaa v3.3; upstream v4.0 not tested."
       }
+    },
+    {
+      "id": "V0000.09.09C.P0930 (55M650ME)",
+      "model": "55M650ME",
+      "soc": "MTK9602 (armv7l)",
+      "vidaa_os": "U09.09",
+      "transport_protocol": "?",
+      "browser": "Chromium 111 \"odin\" (armv7l)",
+      "build_date": "2025-09-30",
+      "tested_by": [
+        "gh:SGNight"
+      ],
+      "capabilities": {
+        "pairing": "untested",
+        "launcher": "working",
+        "native_home": "working",
+        "file_bridge_traversal": "open",
+        "file_bridge_write": "open",
+        "identity_gate": "untested",
+        "euladpp_untar": "untested",
+        "devtools_forge": "untested",
+        "root": "achieved",
+        "notes": "Root ACHIEVED on the owner unit on 2026-12-08, plus a full firmware dump, a resolver change, a live ad/telemetry debloat and the repo's own launcher installed as the TV's main launcher. The debloat (10 endpoints in /APPS/domain/domain_list.json and the two log-service policy files, with .orig backups) is applied and self-restoring; the DNS filter vidaa-adblocker now runs on the TV itself (127.0.0.1:53) with the policy in firmware/adguard-blocklist.txt, and the root daemon grew an adb-shaped command lane (exec/execin/pull/push/reboot/launch on TCP 2324). The kill list in the repo was wrong for this unit: the live log service calls the SUFFIX-LESS hosts (ter-jrnl.vidaahub.com, exc-jrnl.vidaahub.com, policy-jrnl.vidaahub.com, evt.vidaahub.com), which the -na/-sa-only list never matched. Root ACHIEVED on the owner unit on 2026-12-08, plus a full firmware dump and a resolver change. Chain: stock rc.local -> /var/local/otaTest.sh hook (staged through the mode-6 file bridge) -> runs as uid 0 at ~45 s uptime -> reverse /bin/sh over bash /dev/tcp to the owner host, a file-bridge command slot, and the vidaa-su daemon (static armv7 musl Rust, 439660 bytes) on TCP 2323, LAN-scoped by an iptables ACCEPT the hook re-applies every boot. The whole eMMC was then dumped read-only: 42 partitions, 3873572352 bytes (3.61 GiB), sha256 per image, 183 s at 22 MB/s. The resolver points at AdGuard DNS default (94.140.14.14 / 94.140.15.15), verified live: ads.doubleclick.net resolves to 0.0.0.0 and Google DoH is REJECTed by IP. The pair was AdGuard DNS family protection (94.140.14.15 / 94.140.15.16) until 2026-12-11, when it was measured answering www.youtube.com with a CNAME to restrictmoderate.youtube.com - Google's restricted page - which left the YouTube app with no feed, no account and no history; the family's adult-content filter is the part that is given up. The TV ships Toybox 0.8.8 (170 applets) but symlinks only part of it; the missing ones are linked into /var/local/bin. This unit has NO vendor DoH lane: dohServers and dohDomains in the endpoint map are empty and a firmware-wide grep finds no secure_dns/dns_over_https. Source: docs/models/55M650ME/V0000.09.09C.P0930/README.md."
+      },
+      "capability_detail": {
+        "pairing": "Not tested. The RemoteNow broker on :36669 enforces mTLS at the TLS layer - a self-signed client certificate is rejected with 'tlsv1 alert unknown CA' before MQTT CONNECT - and the genuine CN=VidaaAppAndroidV01 certificate from the official VIDAA app is not present in server/keys/. The file-bridge lane needs no pairing, so it was used instead.",
+        "launcher": "Working on the native lane (lane 3), which needs no pairing: the repo's own alvidaa variant is installed as the TV's main launcher and was seen rendering (clock, focused input name, device art, Apps/Settings/Launcher dock). Install -> rollback -> install all verified; rollback restores the stock bundle byte-for-byte (md5 e988dfe7...). The pairing-based lanes (1 and 2) still need the VIDAA app certificate, so they remain untested on this unit.",
+        "native_home": "Working. Installed over the SSH-free root channel (tools/launcher-host/root-channel.cjs --transport su), because this unit has no OpenSSH and no dropbear: the vidaa-su command lane carries the install. The variant pairing alvidaa x 55M650ME / V0000.09.09C.P0930 is now listed as verified. The Free My TV (U09.09 operation-ui) variant installs and passes the installer's frame check on this unit but renders only the input tile - no clock, no apps, no dock - so it is NOT listed as verified here. See the model guide.",
+        "file_bridge_traversal": "Verified: HiUtils_createRequest exists (it is invisible to the fingerprint page's Hisense_*/WebSDK_* enumeration - absence there is a probe blind spot, not a missing function). fileRead mode 6 with ../ reaches ../proc/version, ../etc/rc.d/rc.local (4189 bytes), ../sys/fs/selinux/enforce and ../proc/self/attr/current.",
+        "file_bridge_write": "Verified: fileWrite mode 6 with writedata to ../var/local/alvidaa-tvcheck-probe.txt returned ret:true/'success', read back 96 bytes byte-identical, and teardown (overwrite with empty content) was re-verified as 0 bytes. The bridge does NOT create parent directories: a write to ../var/local/<new-dir>/<file> returns ENOENT on the resolved path. No fileDelete/fileRename exists, so a written file can be emptied but not unlinked.",
+        "identity_gate": "Not tested. Do not infer the gate result from the successful native file-bridge access on this unit.",
+        "euladpp_untar": "Not tested; the intended root lane uses the stock rc.local / otaTest.sh hook, not the euladpp untar condition.",
+        "devtools_forge": "Not tested.",
+        "root": "ACHIEVED and verified on the owner unit 2026-12-08. The stock rc.local runs /var/local/otaTest.sh as uid 0; the hook was staged through the mode-6 file bridge and ran after a power cycle (TV report: uptime 45.17 s, proof bytes 5211, root true). Over the channel: Uid 0 0 0 0, CapEff 0000003fffffffff, Seccomp 0, /bin/sh -> /openbox/bin/bash. Three channels: reverse /bin/sh over bash /dev/tcp to the owner host, a file-bridge command slot with a completion-token marker, and the vidaa-su daemon (static armv7 musl Rust) on TCP 2323, LAN-scoped. Persistence: the hook re-pins the resolver and re-applies the iptables rules at every boot, because iptables is RAM-only and the DHCP client rewrites resolv.conf. transport_protocol is still unread on this unit (its dd.xml carries no such field); pairing remains untested (mTLS, missing CN=VidaaAppAndroidV01 cert)."
+      },
+      "region": "?"
+    },
+    {
+      "id": "V0000.09.62Q.Q1012",
+      "model": "55M650ME",
+      "region": "?",
+      "soc": "MTK9602 (armv7l)",
+      "vidaa_os": "U09.62",
+      "transport_protocol": "?",
+      "browser": "Chromium (cobalt) \"odin\" (armv7l), not re-read on this build",
+      "build_date": "2026-10-12",
+      "tested_by": [
+        "gh:SGNight"
+      ],
+      "capabilities": {
+        "pairing": "untested",
+        "launcher": "working",
+        "native_home": "working",
+        "file_bridge_traversal": "untested",
+        "file_bridge_write": "untested",
+        "identity_gate": "untested",
+        "euladpp_untar": "untested",
+        "devtools_forge": "untested",
+        "root": "achieved",
+        "notes": "The owner's unit took the vendor update on 2026-12-17 (UPG_TIME=2026-12-17-08:24:30, TGT_VER=V0000.09.62Q.Q1012). Everything the repo owns came back through the boot hook: the vidaa-su root daemon (shell 2323 + adb-shaped command lane 2324), the on-TV DNS filter, the hardening loop, the firewall rules and the resolver pin - all re-verified 12:26, uptime 179 s. The update moved the launcher's bundle out of /APPS/channelA into the app package (/APPS/pkgs/tv.vidaa.app.operationui/CHA/apps/launcher/js/app.js) and changed the app service's vocabulary: the app list is now getAppList({sceneCode:'launcher'}), the record getAppInfo, the removal removeApp, and a home tile starts with CMDMETHOD.LAUNCHER_RECOMMEND ('52') instead of REMOTECONTROL - a start with the wrong method is ignored, so the app is on screen and does not open. The native Home was rebuilt against the new stock (323599 B, md5 b4d0f0b8...), installed as owner 305:909 mode 0640, lists the apps (17) and apps launch (owner-verified 2026-12-17 13:13). The whole eMMC was dumped again: 42 partitions, 3875669504 B, image sha256 e9e36e18cdbafabd0a3934c40261c5ed7cb84c3a4df8ed4f70c076d66c537578, every partition re-read out of the finished image and compared. The engine carries --remote_debugging_port=9666 but nothing listens on it, so the JS runtime cannot be inspected from outside the TV on this build. A controlled reboot later the same day (14:32) brought every lane back by itself - the daemon, the adblocker, the hardening loop (exactly one), the firewall rules, the resolver pin and the Home - and the casting services were then removed for good (the screen casting sink is gone; the AirPlay bridge is killed on every pass and APM puts it back, inert). Source: docs/models/55M650ME/V0000.09.62Q.Q1012/README.md."
+      },
+      "capability_detail": {
+        "pairing": "Still untested, unchanged from 09.09: the RemoteNow broker enforces mTLS and the CN=VidaaAppAndroidV01 certificate is not in server/keys/. The file-bridge and the native lanes are what this unit uses.",
+        "launcher": "Working on the native lane (lane 3), which needs no pairing. The candidate was rebuilt against the 09.62 stock bundle (the stock changed: 323599 B, md5 b4d0f0b8..., sha256 a51d5632...), installed as owner 305:909 mode 0640 - the ownership the 09.62 stock ships with - and the live app.js md5 is 5143901850acced5b2360a96d2e6e5b1. Install -> switch -> rollback all work through the launcher's own switch script; the stock backup on the TV holds the 09.62 stock, so a rollback lands on the running firmware. The pairing-based lanes (1 and 2) remain untested on this unit.",
+        "native_home": "Working. The Home renders the wallpaper, the clock, the input chip and the app band; the adapter asks the older app-service key first and falls back to the newer one, so one adapter serves both the 09.09 and the 09.62 generation and a downgraded TV keeps working. Apps list (17 tiles) and apps launch (owner-verified 2026-12-17 13:13). The Home's date line now uses the short month name (DEC, not DECEMBER) at the owner's request.",
+        "file_bridge_traversal": "Not re-tested on this build. It was verified on 09.09 (fileRead mode 6 with ../ reaches ../proc/version, ../etc/rc.d/rc.local and ../sys/fs/selinux/enforce) and the update did not change the browser, but the traversal was not exercised after the update.",
+        "file_bridge_write": "Not re-tested on this build. It was verified on 09.09 (fileWrite mode 6 under /var/local, read back byte-identical, teardown by overwriting with empty content); the bridge does not create parent directories and has no fileDelete/fileRename.",
+        "identity_gate": "Not tested; do not infer the gate result from the native lane.",
+        "euladpp_untar": "Not tested; the root lane on this unit is the stock rc.local hook, not the euladpp untar condition.",
+        "devtools_forge": "Not tested, and the forge lane is not even open here: the engine process carries --remote_debugging_port=9666 and --webdriver_port=4445, but nothing listens on either and a connect to 127.0.0.1:9666 from the TV itself is refused.",
+        "root": "ACHIEVED and verified on the owner unit after the update, 2026-12-17 12:26 (uptime 179 s): the vidaa-su daemon (pid 926, static armv7 musl Rust) on 2323 (shell) and 2324 (adb-shaped command lane), the hardening loop (pid 940) and the boot hook (pid 941) all came back by themselves. The chain is unchanged from 09.09: /etc/rc.d/rc.local runs /var/local/otaTest.sh as uid 0. The daemon fails closed at boot while the network is still down and re-asserts the rules once it is up. Re-verified after a controlled reboot the same day (14:32): every lane came back by itself - the daemon, the adblocker, the hardening loop (exactly one), the firewall rules, the resolver pin and the Home."
+      }
     }
   ]
 }

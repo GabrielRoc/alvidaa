@@ -55,6 +55,8 @@
 | V0000.09.60I.Q0804 (55U70QEVS) (55U70QEVS (serial type 55U7QE), EU_A (PRT)) | MediaTek MTK9655 (aarch64 native) | open | open | untested | untested | achieved | [@crazz](https://github.com/crazz) |
 | V0000.06.12K.N1213 (55A56FEVS, FR) | NT72671D | untested | untested | untested | untested | untested | [@Bakanda07](https://github.com/Bakanda07) |
 | V0008.09.60U.Q0609 (32A4Q, EU_A) | NT72690 | untested | untested | untested | untested | untested | [@SiMo3373](https://github.com/SiMo3373) |
+| V0000.09.09C.P0930 (55M650ME) (55M650ME, ?) | MTK9602 (armv7l) | open | open | untested | untested | achieved | [@SGNight](https://github.com/SGNight) |
+| V0000.09.62Q.Q1012 (55M650ME, ?) | MTK9602 (armv7l) | untested | untested | untested | untested | achieved | [@SGNight](https://github.com/SGNight) |
 <!-- INVENTORY:END -->
 
 **Read of the table:** the July EU_A reporter observed `fileWrite` rejected
