@@ -812,12 +812,16 @@ int main(int argc, char** argv) {
             "{\"apps\":[{\"id\":\"42\",\"name\":\"Plex\",\"launchable\":true}],"
             "\"inputs\":[{\"id\":\"HDMI1\",\"name\":\"HDMI 1\",\"connected\":true}]}";
         assert(ui.catalog(cat_none));
-        // Open Home settings and verify last row is App groups (no Sideloaded apps row).
+        // Open Home settings and verify no Sideloaded apps row when no native_* apps exist.
         tap(ui, Down, now); tap(ui, Right, now); tap(ui, Right, now); tap(ui, Select, now);
-        for (int i = 0; i < 20; ++i) tap(ui, Down, now);
+        for (int i = 0; i < 8; ++i) tap(ui, Down, now);
+        assert(ctx.spoken == "App groups 0");
+        tap(ui, Down, now);
+        assert(ctx.spoken == "Launcher theme Alvidaa Classic");
+        tap(ui, Up, now);
         assert(ctx.spoken == "App groups 0");
 
-        // Reload catalog with two native_* apps -> Sideloaded apps row appears.
+        // Reload catalog with two native_* apps -> Sideloaded apps row appears right after App groups.
         const std::string cat_two =
             "{\"apps\":[{\"id\":\"42\",\"name\":\"Plex\",\"launchable\":true},"
             "{\"id\":\"native_alpha\",\"name\":\"Alpha\",\"launchable\":true,\"runAs\":\"ui\",\"homeKey\":\"sigterm\"},"
@@ -1312,6 +1316,136 @@ int main(int argc, char** argv) {
         assert(ui.render());
         assert(has_text("BOOT"));
         assert(has_text_substr("connected  ·  HDMI 2  ·  OK to switch"));
+        close(afd); close(sfd);
+    }
+
+    // 13. Theme switcher (all 5 launcher variants) and Native TV settings UI toggle.
+    {
+        const std::string sdir = state_root + "/themes-and-settings";
+        assert(mkdir(sdir.c_str(), 0700) == 0);
+        int afd = open(assets_dir.c_str(), O_RDONLY | O_DIRECTORY);
+        int sfd = open(sdir.c_str(), O_RDONLY | O_DIRECTORY);
+        struct Ctx {
+            std::string spoken;
+            Action last_action = Launch;
+            std::string last_id;
+            bool last_physical = false;
+            int calls = 0;
+        } ctx;
+        Hooks hooks;
+        hooks.context = &ctx;
+        hooks.announce = [](void* p, const std::string& text) { static_cast<Ctx*>(p)->spoken = text; };
+        hooks.action = [](void* p, Action a, const std::string& id, bool physical) {
+            auto* c = static_cast<Ctx*>(p);
+            c->last_action = a;
+            c->last_id = id;
+            c->last_physical = physical;
+            ++c->calls;
+            return true;
+        };
+        uint64_t now = 10000;
+        const int64_t wall = 1796216700000LL;
+        const char* catalog = R"({"apps":[{"id":"42","name":"Plex","launchable":true}],"inputs":[{"id":"HDMI1","name":"HDMI 1","deviceName":"PlayStation 5","connected":true}]})";
+        {
+            Shell ui(afd, sfd, hooks);
+            ui.resume(now, wall);
+            assert(ui.catalog(catalog));
+            assert(ui.status().find("\"theme\":\"alvidaa\"") != std::string::npos);
+            assert(ui.status().find("\"nativeSettings\":true") != std::string::npos);
+
+            // Open Home settings -> Launcher theme (row 9 without sideloaded apps).
+            tap(ui, Down, now); tap(ui, Right, now); tap(ui, Right, now); tap(ui, Select, now);
+            for (int i = 0; i < 9; ++i) tap(ui, Down, now);
+            assert(ctx.spoken == "Launcher theme Alvidaa Classic");
+
+            // Cycle through all 5 themes and render each one cleanly.
+            tap(ui, Select, now);
+            assert(ctx.spoken == "Launcher theme tvOS Home");
+            assert(read_prefs(sdir).get("alvidaa_theme").get<std::string>() == "tvos");
+            tap(ui, Home, now);
+            assert(ui.render());
+            assert(has_text("APPS & DESTINATIONS"));
+
+            tap(ui, Down, now); tap(ui, Right, now); tap(ui, Right, now); tap(ui, Select, now);
+            for (int i = 0; i < 9; ++i) tap(ui, Down, now);
+            tap(ui, Select, now);
+            assert(ctx.spoken == "Launcher theme Deskbox Console");
+            assert(read_prefs(sdir).get("alvidaa_theme").get<std::string>() == "deskbox");
+            tap(ui, Home, now);
+            assert(ui.render());
+            assert(has_text("DESKBOX  ·  ALVIDAA"));
+
+            tap(ui, Down, now); tap(ui, Right, now); tap(ui, Right, now); tap(ui, Select, now);
+            for (int i = 0; i < 9; ++i) tap(ui, Down, now);
+            tap(ui, Select, now);
+            assert(ctx.spoken == "Launcher theme Free My TV");
+            assert(read_prefs(sdir).get("alvidaa_theme").get<std::string>() == "fmtv");
+            tap(ui, Home, now);
+            assert(ui.render());
+            assert(has_text("INPUTS"));
+            tap(ui, Down, now);
+            now += 400; ui.tick(now, wall);
+            assert(ui.render());
+            assert(has_text("SHELF"));
+
+            tap(ui, Down, now); tap(ui, Right, now); tap(ui, Right, now); tap(ui, Select, now);
+            for (int i = 0; i < 9; ++i) tap(ui, Down, now);
+            tap(ui, Select, now);
+            assert(ctx.spoken == "Launcher theme Minimal Flat");
+            assert(read_prefs(sdir).get("alvidaa_theme").get<std::string>() == "minimal");
+            tap(ui, Home, now);
+            assert(ui.render());
+            assert(has_text("APPS & SHORTCUTS"));
+            assert(!has_image("wallpaper_fjord") && !has_image("wallpaper_waves"));
+
+            // Toggle Native TV settings Off (row 10).
+            tap(ui, Down, now); tap(ui, Right, now); tap(ui, Right, now); tap(ui, Select, now);
+            for (int i = 0; i < 10; ++i) tap(ui, Down, now);
+            assert(ctx.spoken == "Native TV settings On");
+            tap(ui, Select, now);
+            assert(ctx.spoken == "Native TV settings Off (Stock)");
+            assert(read_prefs(sdir).get("alvidaa_native_settings").get<bool>() == false);
+            assert(ui.status().find("\"nativeSettings\":false") != std::string::npos);
+
+            // Selecting TV settings tile on Shortcuts dispatches stock-settings directly instead of TVSettings (page 7).
+            tap(ui, Back, now); // back to Shortcuts
+            tap(ui, Left, now); // TV settings tile
+            assert(ctx.spoken == "TV settings");
+            ctx.calls = 0;
+            tap(ui, Select, now);
+            assert(ctx.calls == 1);
+            assert(ctx.last_action == Settings);
+            assert(ctx.last_id == "stock-settings");
+            assert(ctx.last_physical);
+            assert(ui.status().find("\"page\":7") == std::string::npos);
+
+            // Settings / Picture / Sound hotkeys also dispatch stock-settings directly when disabled.
+            assert(ui.hotkey(2 /* Settings */, nullptr, nullptr, now += 50));
+            assert(ctx.calls == 2 && ctx.last_action == Settings && ctx.last_id == "stock-settings");
+            assert(ui.hotkey(3 /* Picture */, nullptr, nullptr, now += 50));
+            assert(ctx.calls == 3 && ctx.last_action == Settings && ctx.last_id == "stock-settings");
+            assert(ui.hotkey(4 /* Sound */, nullptr, nullptr, now += 50));
+            assert(ctx.calls == 4 && ctx.last_action == Settings && ctx.last_id == "stock-settings");
+        }
+        // Persistence across restart.
+        {
+            Shell ui(afd, sfd, hooks);
+            ui.resume(now, wall);
+            assert(ui.catalog(catalog));
+            assert(ui.status().find("\"theme\":\"minimal\"") != std::string::npos);
+            assert(ui.status().find("\"nativeSettings\":false") != std::string::npos);
+        }
+        close(afd); close(sfd);
+
+        // Invalid theme rejected safely.
+        const std::string bad_theme = state_root + "/invalid-theme";
+        assert(mkdir(bad_theme.c_str(), 0700) == 0);
+        std::ofstream(bad_theme + "/alvidaa-prefs.json") << R"({"alvidaa_theme":"neon"})";
+        assert(chmod((bad_theme + "/alvidaa-prefs.json").c_str(), 0600) == 0);
+        afd = open(assets_dir.c_str(), O_RDONLY | O_DIRECTORY);
+        sfd = open(bad_theme.c_str(), O_RDONLY | O_DIRECTORY);
+        Shell ui_bad(afd, sfd);
+        assert(ui_bad.status().find("Preferences could not be read") != std::string::npos);
         close(afd); close(sfd);
     }
 
