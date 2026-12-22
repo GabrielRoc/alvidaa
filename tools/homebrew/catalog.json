@@ -208,6 +208,29 @@
       "teardown": "Removes /APPS/alvidaa/apps/gzdoom and receipt (preserves game files, settings and saves in /APPS/alvidaa/app-data/gzdoom unless --purge-data is passed)."
     },
     {
+      "id": "vidaa-livetv-hdhr",
+      "app_id": "livetv-hdhr",
+      "name": "Live TV HDHR",
+      "category": "media",
+      "kind": "native-app",
+      "evidence": "experimental",
+      "arch": "armv7",
+      "testedSocs": [
+        "MTK9655"
+      ],
+      "version": "0.2.0",
+      "summary": "Live TV from an HDHomeRun network tuner: hardware decoding, channel list with logos and what is on now, programme guide, subtitles.",
+      "build_source": "https://github.com/rtype-cpu/vidaa-hdhr/tree/main/native",
+      "release_url": "https://github.com/rtype-cpu/vidaa-hdhr/releases/download/v0.2.0/livetv-hdhr-0.2.0.tar.gz",
+      "sha256": "d1f1ea27c5103ce9447c694bcad85ec871486f645aee165c000c0f49fb6796f1",
+      "requires": [
+        "Rooted TV running Lane 4 (alvidaa-supervisor)",
+        "A Silicondust HDHomeRun on the same network, with its channel scan done"
+      ],
+      "limitations": "Runs as root, for the hardware decoder and video plane. Run on one TV, 100U7SAU (MTK9655), with one DVB-T HDHomeRun. By default asks Silicondust's guide service for the guide and logos, sending the HDHomeRun's own access code; a setting keeps it to the broadcast. On v4.0, leaving it ends the launcher when the TV's input is HDMI4 (fixed in main by #200).",
+      "teardown": "Removes /APPS/alvidaa/apps/livetv-hdhr and receipt (preserves settings and favourites in /APPS/alvidaa/app-data/livetv-hdhr unless --purge-data is passed)."
+    },
+    {
       "id": "moonlight-vidaa",
       "name": "Moonlight Streaming",
       "category": "gaming",
