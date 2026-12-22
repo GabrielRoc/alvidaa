@@ -285,3 +285,22 @@ test('non-default port and key flow into the next command', async t => {
   assert.match(lines[lines.length - 1],
     /^next: node .* install testv --model testmodel --host 192\.0\.2\.10 --port 2223 --key \/tmp\/k$/);
 });
+
+test('--transport su and su port flags parse and flow into the next command', async t => {
+  const w = makeWorld(t);
+  const { code, lines } = await runMain(w, [
+    '--host', '192.0.2.11', '--transport', 'su', '--su-port', '2400', '--cmd-port', '2401',
+    '--wake-port', '2402', '--token-file', '/tmp/su.tok'
+  ]);
+  assert.equal(code, EXIT.GO);
+  assert.match(findLine(lines, 'PASS  reachability'), /192\.0\.2\.11:2401\/2400 answers/);
+  assert.match(lines[lines.length - 1],
+    /^next: node .* install testv --model testmodel --host 192\.0\.2\.11 --transport su --su-port 2400 --cmd-port 2401 --wake-port 2402 --token-file \/tmp\/su\.tok$/);
+});
+
+test('an invalid --transport value is a usage error', async t => {
+  const w = makeWorld(t);
+  await assert.rejects(
+    () => runMain(w, ['--transport', 'telnet']),
+    err => err instanceof UsageError && /--transport must be ssh or su/.test(err.message));
+});

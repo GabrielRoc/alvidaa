@@ -45,6 +45,7 @@ Two lanes share one TV:
 | `backends/directfb-launcher/` | Lane 4 (rooted flagship): standalone DirectFB C++/GLES3 launcher, C++ supervisor, `app.json` sideloading, and software-TV emulator |
 | `tools/homebrew/` | VIDAA Homebrew Channel (`homebrew.py`, `catalog.json`, `native_app_pkg.py`) — hash-verified tiles, binaries, daemons, and Lane 4 native apps |
 | `tools/launcher-host/` | Lane 3 compatibility fallback (Vue/DOM inside stock `hisenseUI`/`SystemUI`): `Free My TV`, `deskbox-home`, `tvOS` (`native-tvos.js`), and `native-alvidaa` |
+| `tools/launcher-host/root-channel.cjs` | the SSH-free host lane for TVs with no dropbear: `--transport su` (see `tools/launcher-host/SU-TRANSPORT.md`) |
 | `launcher/recon.html` | the probe page pattern (v1–v8 in git history) |
 | `launcher/hookinstall.html`, `hookcheck.html` | remote hook install/verify |
 | `docs/models/50A51HUV/09.01O.P0813/findings/01…09,11–12` and `docs/research/10-patched-firmware-playbook.md` | canonical record: bridge, privilege map, root primitive, SSH gauntlet, root summary, images, endpoints, patched firmware playbook, firmware notes, cobalt runtime & overlay traps |
@@ -70,6 +71,13 @@ Two lanes share one TV:
 - Root shell: `./server/tv` (interactive) or `./server/tv 'cmd'`. PATH is
   exported by the wrapper — dropbear sessions have none. Default host is
   `192.168.0.11`; override with `TV_HOST=<ip>` when the TV's DHCP lease moves.
+- No dropbear on the TV (55M650ME): use the su daemon instead —
+  `vidaa-su --host <ip> status` for the adb-shaped lane, or
+  `node tools/launcher-host/native-install.cjs … --transport su` for the
+  installer. The transport prefers the command lane and falls back to the
+  shell lane — but only when the command lane failed *before* the command
+  was sent; after that it throws, so a command never runs twice. See
+  `tools/launcher-host/SU-TRANSPORT.md`.
 - Load any page on the TV: `curl "http://<server>:8770/api/open?url=…"`.
 - MQTT traps: subscribe to **exact topics** (wildcards silently denied);
   list payloads are JSON **arrays**; one session per credential set;

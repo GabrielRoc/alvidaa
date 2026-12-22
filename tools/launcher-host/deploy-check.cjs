@@ -48,7 +48,7 @@ const MIN_FREE_KB = 5 * 1024;
 const EXIT = { GO: 0, NOGO: 1, USAGE: 2 };
 
 const USAGE = [
-  'usage: node tools/launcher-host/deploy-check.cjs --model <id> --host <tv-ip> [--variant alvidaa] [--json]',
+  'usage: node tools/launcher-host/deploy-check.cjs --model <id> --host <tv-ip> [--variant alvidaa] [--transport ssh|su] [--json]',
   '       node tools/launcher-host/deploy-check.cjs --model <id> --fixture <dir>',
   '',
   'A read-only go/no-go preflight for a lane-3 deploy. Exit 0 = go,',
@@ -63,22 +63,37 @@ class UsageError extends Error {
 
 function parse(argv) {
   const args = argv.slice(2);
-  const opts = { variant: 'alvidaa', port: SSH_PORT, key: SSH_KEY, json: false };
+  const opts = {
+    variant: 'alvidaa', port: SSH_PORT, key: SSH_KEY, json: false,
+    transport: 'ssh', suPort: 2323, cmdPort: 2324, wakePort: 2325, tokenFile: null
+  };
   let i = 0;
   const need = name => {
     // i points at the value: the loop already consumed the flag itself.
     if (i >= args.length) throw new UsageError(name + ' needs a value');
     return args[i++];
   };
+  const needPort = name => {
+    const value = Number(need(name));
+    if (!Number.isInteger(value) || value <= 0) throw new UsageError(name + ' must be a positive integer');
+    return value;
+  };
   while (i < args.length) {
     const arg = args[i++];
     if (arg === '--model') opts.model = need('--model');
     else if (arg === '--host') opts.host = need('--host');
     else if (arg === '--variant') opts.variant = need('--variant');
-    else if (arg === '--port') {
-      opts.port = Number(need('--port'));
-      if (!Number.isInteger(opts.port) || opts.port <= 0) throw new UsageError('--port must be a positive integer');
-    } else if (arg === '--key') { opts.key = need('--key'); opts.keyExplicit = true; }
+    else if (arg === '--port') opts.port = needPort('--port');
+    else if (arg === '--transport') {
+      opts.transport = need('--transport');
+      if (opts.transport !== 'ssh' && opts.transport !== 'su') {
+        throw new UsageError('--transport must be ssh or su');
+      }
+    } else if (arg === '--su-port') opts.suPort = needPort('--su-port');
+    else if (arg === '--cmd-port') opts.cmdPort = needPort('--cmd-port');
+    else if (arg === '--wake-port') opts.wakePort = needPort('--wake-port');
+    else if (arg === '--token-file') opts.tokenFile = need('--token-file');
+    else if (arg === '--key') { opts.key = need('--key'); opts.keyExplicit = true; }
     else if (arg === '--fixture') opts.fixture = need('--fixture');
     else if (arg === '--json') opts.json = true;
     else if (arg === '--help') opts.help = true;
@@ -107,6 +122,9 @@ function sshArgs(opts, command) {
 }
 
 function sshRemote(opts) {
+  // TVs with no SSH server (the 55M650ME has neither OpenSSH nor dropbear) use
+  // the alvidaa-su root daemon instead: same exec/readFile/connect shape.
+  if (opts.transport === 'su') return require('./root-channel.cjs').remote(opts);
   // The TV's dropbear resets a connection now and then under a burst of
   // sequential calls — three times on 2026-11-12 alone, always mid-run and
   // always transient. One retry after a short pause turns a spurious no-go into
@@ -336,18 +354,22 @@ function checkPairing(ctx) {
 }
 
 async function checkReachability(ctx) {
-  const ok = await ctx.remote.connect(ctx.opts.port);
+  const isSu = ctx.opts.transport === 'su';
+  const ok = isSu
+    ? ((await ctx.remote.connect(ctx.opts.cmdPort)) || (await ctx.remote.connect(ctx.opts.suPort)))
+    : await ctx.remote.connect(ctx.opts.port);
+  const targetPort = isSu ? (ctx.opts.cmdPort + '/' + ctx.opts.suPort) : ctx.opts.port;
   // The fixture has no host; report the probe target either way.
   const where = ctx.opts.host || 'fixture';
   if (!ok) {
     record(ctx, 'reachability', 'FAIL',
-      'TV not reachable: no TCP answer on ' + where + ':' + ctx.opts.port +
+      'TV not reachable: no TCP answer on ' + where + ':' + targetPort +
       ' — it may be in deep standby (all ports close, the MAC stays in ARP) or on another network',
       'check Settings → Network → Network Information for its address');
     ctx.stop = true;
     return;
   }
-  record(ctx, 'reachability', 'PASS', where + ':' + ctx.opts.port + ' answers');
+  record(ctx, 'reachability', 'PASS', where + ':' + targetPort + ' answers');
 }
 
 function checkRoot(ctx) {
@@ -546,8 +568,16 @@ function nextStep(ctx) {
   }
   let cmd = 'node tools/launcher-host/native-install.cjs install ' + ctx.opts.variant +
     ' --model ' + ctx.opts.model + ' --host ' + ctx.hostOrPlaceholder;
-  if (ctx.opts.port !== SSH_PORT) cmd += ' --port ' + ctx.opts.port;
-  if (ctx.opts.keyExplicit) cmd += ' --key ' + ctx.opts.key;
+  if (ctx.opts.transport === 'su') {
+    cmd += ' --transport su';
+    if (ctx.opts.suPort !== 2323) cmd += ' --su-port ' + ctx.opts.suPort;
+    if (ctx.opts.cmdPort !== 2324) cmd += ' --cmd-port ' + ctx.opts.cmdPort;
+    if (ctx.opts.wakePort !== 2325) cmd += ' --wake-port ' + ctx.opts.wakePort;
+    if (ctx.opts.tokenFile) cmd += ' --token-file ' + ctx.opts.tokenFile;
+  } else {
+    if (ctx.opts.port !== SSH_PORT) cmd += ' --port ' + ctx.opts.port;
+    if (ctx.opts.keyExplicit) cmd += ' --key ' + ctx.opts.key;
+  }
   if (ctx.pairingWarned) cmd += ' --force';
   return { next: cmd };
 }
