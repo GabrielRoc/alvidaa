@@ -21,3 +21,16 @@ Rules that still apply: generated tables are never edited by hand (`./scripts/ch
   - Keep **Lane 1** (`server/vidaa_server.py` + `launcher/`) maintained as the permanent unrooted default.
   - Keep **Lane 2** (`bridge/`) scoped strictly to optional on-TV loopback MQTT/HTTP daemon and Homebrew host duties (retired as a launcher lane).
   - Keep **Lane 3** (`tools/launcher-host/`) in compatibility fallback (`Free My TV`, `deskbox-home`, `native-alvidaa`) until the multi-SoC Lane 4 archiving gates above close.
+
+- **The tvOS Home on `55M650ME`** — the audited build is on the TV; still to be
+  exercised with the physical remote: the uninstall path and the app menu
+  (`inputkeyevent` cannot hold a key, so a long hold needs the remote itself).
+- **The 09.62 generation changed the app service's vocabulary** (`getAppList`,
+  `getAppInfo`, `removeApp`, `CMDMETHOD.LAUNCHER_RECOMMEND`): the adapter asks
+  the older key first and falls back, and the key that answered names the
+  generation for the rest of the calls.
+- **The model profile holds one firmware revision** (`models.json`,
+  `switch-home-55m650me.sh` describe 09.62), so a unit still on 09.09 can no
+  longer be built or installed from the profile.
+- **The home screen carries fewer apps after the 09.62 update** (12 tiles where
+  it carried 17): the vendor's first-run wizard rebuilt the launcher's scene.
