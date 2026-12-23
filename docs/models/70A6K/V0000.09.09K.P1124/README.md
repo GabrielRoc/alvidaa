@@ -46,6 +46,32 @@ pair (Sidee, modern profile, brand his)
 Teardown list (every write is on rw partitions; verified boot green):
 [findings/04 § State on the TV now](findings/04-root-ssh.md).
 
+## Modding layers (2026-12-22, owner-approved)
+
+- **Ad/telemetry blocking — LIVE.** `vidaa-adblocker` on the TV
+  (127.0.0.1:53, 230 837-host merged policy with new **-la family**
+  rules), resolver pinned with AdGuard-default fallbacks, vendor debloat
+  (10 `domain_list.json` endpoints emptied + log-service reporting off)
+  with `.orig` backups and hook self-restore; DoH REJECT backstop.
+  No vendor DoH lane on this build (`dohServers`/`dohDomains` empty).
+  Streaming apps owner-confirmed working.
+  [findings/06](findings/06-adblock-debloat.md).
+- **Launcher Lane 4 (DirectFB) — TRIALED, INSTALLED, then REVERTED.**
+  Trial/install/cold-boot/render/navigation all passed, but **every
+  vendor-app launch was refused**: the BRA **Ginga** DTV middleware
+  holds the shared app-status slot (`ginga=started`) and the broker's
+  idle-status whitelist does not know it — a region gap (reference units
+  are AU/NA/EU, no Ginga). Owner elected to revert; uninstall restored
+  the stock home in place (no reboot), hook fragment and boot tweaks
+  restored from manifest backups.
+  [findings/07](findings/07-launcher-directfb.md),
+  [findings/09](findings/09-launcher-revert.md).
+- **Homebrew — 4 native apps installed, dormant.** native-starter
+  (verified MTK9602), vidaa-doom, vidaa-gzdoom, vidaa-livetv-hdhr
+  (experimental; need WADs / an HDHomeRun). They only run under the
+  Lane 4 supervisor; receipts + teardowns remain for a future attempt.
+  [findings/08](findings/08-homebrew.md).
+
 ## Identity
 
 Collected with `launcher/fingerprint-full.html` on the owned unit

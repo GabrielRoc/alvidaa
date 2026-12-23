@@ -223,7 +223,7 @@ Compact scan — model / firmware / launcher / root / reporter. The full table w
 | 32A4Q | V0008.09.60U.Q0609 | working | untested | [@SiMo3373](https://github.com/SiMo3373) |
 | 55M650ME | V0000.09.09C.P0930 (55M650ME) | working | achieved | [@SGNight](https://github.com/SGNight) |
 | 55M650ME | V0000.09.62Q.Q1012 | working | achieved | [@SGNight](https://github.com/SGNight) |
-| 70A6K | V0000.09.09K.P1124 | untested | achieved | [@GabrielRoc](https://github.com/GabrielRoc) |
+| 70A6K | V0000.09.09K.P1124 | blocked | achieved | [@GabrielRoc](https://github.com/GabrielRoc) |
 <!-- INVENTORY:END -->
 
 **Report yours by PR, not issue** — run `python3 scripts/report.py` (or add a row to [inventory.json](docs/research/inventory.json) and run `scripts/gen-inventory.py`). Model report PRs are **docs + JSON only** (`./scripts/check.sh` enforces this).

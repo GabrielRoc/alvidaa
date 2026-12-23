@@ -72,6 +72,37 @@ state. No read-only partition was modified; verified boot stays green.
 
 ## Launcher / Lane 3+
 
-Untested on this unit. The write surface and root SSH are in place for
-the launcher lanes when wanted; nothing was installed beyond the root
-kit and the ad/telemetry REJECT chain the canonical postinst carries.
+**Lane 4 (DirectFB) was installed and then reverted** (2026-12-22):
+trial/install/cold-boot passed, but vendor-app launches are refused on
+this BRA unit — the Ginga DTV middleware holds the shared app-status
+slot and the broker idle-status whitelist lacks it
+([findings/09](findings/09-launcher-revert.md)). The stock home is back
+(uninstall restored it in place; hook fragment + boot tweaks restored).
+Lane 1/3 not exercised. If Lane 4 is retried here, the Ginga gate must
+be addressed first (upstream whitelist patch + supervisor rebuild, or a
+vendor-lifecycle stop of Ginga) — and an actual app launch tested, not
+just render/navigation.
+
+**Homebrew:** 4 native apps installed but **dormant** without Lane 4
+(`homebrew.py status` intact). Teardown per package:
+`homebrew.py uninstall <id> --host 192.168.1.63 --port 8008 --key
+server/keys/tv_root_ed25519 --execute`.
+
+## Ad-block / debloat (live)
+
+- Filter: `/var/local/vidaa-adblocker/` (binary + `blocklist.txt`,
+  hot-reload on policy change). Service:
+  `/var/local/vidaa-adblocker-service.sh` (idempotent), called by the
+  hook. Log: `vidaa-adblocker.log` (capped).
+- Resolver: `/var/local/etc/resolv.conf` pinned to 127.0.0.1 + AdGuard
+  **default** fallbacks (never the family pair — it breaks YouTube).
+  Vendor snapshot: `/var/local/alvidaa/resolv.conf.vendor`.
+- Debloat: edited copies in `/var/local/alvidaa/debloat/`, pristine
+  `.orig` in `/var/local/alvidaa/backup/`; the hook re-applies on drift
+  (md5 compare — this busybox has **no `cmp` applet**).
+- Kill-switch: a non-empty `/var/local/hook.off` disarms the whole hook
+  (root re-arm included). Layer teardowns:
+  [findings/06](findings/06-adblock-debloat.md).
+- Policy updates: edit `tools/vidaa-adblocker/policy/adguard-blocklist.txt`
+  / `allowlist.txt`, re-run `scripts/merge-blocklist.py --out …`, push
+  the new `blocklist.txt` to the TV (hot-reload, no reinstall).
