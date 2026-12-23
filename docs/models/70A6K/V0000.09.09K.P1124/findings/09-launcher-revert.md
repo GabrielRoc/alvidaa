@@ -76,8 +76,8 @@ Post-uninstall over SSH:
   debloat md5 unchanged.
 
 In-place restore worked without a reboot (the same recovery path the
-trial proved). Owner confirmation of the stock home and normal app
-launch from it: pending at the time of writing (EVIDENCE.md tracks it).
+trial proved). **Owner confirmed (2026-12-22): the stock home is back
+and apps launch normally from it.**
 
 ## What remains on the TV
 
