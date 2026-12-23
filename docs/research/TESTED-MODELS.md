@@ -67,6 +67,7 @@ builds.
 | 32A4Q | EU_A | NT72690 | U09.60 | V0008.09.60U.Q0609 | 3290 | Chromium 111 / WebViewer 4.5.0 (aarch64) | working | untested | untested | [@SiMo3373](https://github.com/SiMo3373) |
 | 55M650ME | ? | MTK9602 (armv7l) | U09.09 | V0000.09.09C.P0930 (55M650ME) | ? | Chromium 111 "odin" (armv7l) | working | untested | achieved | [@SGNight](https://github.com/SGNight) |
 | 55M650ME | ? | MTK9602 (armv7l) | U09.62 | V0000.09.62Q.Q1012 | ? | Chromium (cobalt) "odin" (armv7l), not re-read on this build | working | untested | achieved | [@SGNight](https://github.com/SGNight) |
+| 70A6K (internal 70A51HSV) | BRA (SSDP region 8) | MTK9602 (armv7l) | U09.09 | V0000.09.09K.P1124 | 3290 | Chromium 111 "odin" (Odin/111.5563.5.1, Chrome/111.0.5563.146 UA) | untested | untested | achieved | [@GabrielRoc](https://github.com/GabrielRoc) |
 <!-- INVENTORY:END -->
 
 ## What each token means on each unit
@@ -326,6 +327,12 @@ never hand-edit between the markers.
 - `euladpp_untar` **untested** — Not tested; the root lane on this unit is the stock rc.local hook, not the euladpp untar condition.
 - `devtools_forge` **untested** — Not tested, and the forge lane is not even open here: the engine process carries --remote_debugging_port=9666 and --webdriver_port=4445, but nothing listens on either and a connect to 127.0.0.1:9666 from the TV itself is refused.
 - `root` **achieved** — ACHIEVED and verified on the owner unit after the update, 2026-12-17 12:26 (uptime 179 s): the vidaa-su daemon (pid 926, static armv7 musl Rust) on 2323 (shell) and 2324 (adb-shaped command lane), the hardening loop (pid 940) and the boot hook (pid 941) all came back by themselves. The chain is unchanged from 09.09: /etc/rc.d/rc.local runs /var/local/otaTest.sh as uid 0. The daemon fails closed at boot while the network is still down and re-asserts the rules once it is up. Re-verified after a controlled reboot the same day (14:32): every lane came back by itself - the daemon, the adblocker, the hardening loop (exactly one), the firewall rules, the resolver pin and the Home.
+
+**70A6K (internal 70A51HSV) — V0000.09.09K.P1124**
+- `pairing` **working** — Sidee (Empi9245/Sidee) modern profile (static rc=5, modern rc=0), brand his; applist round-trip 2026-12-22; findings/01.
+- `file_bridge_traversal` **working** — Single ../ escapes the /APPS base; errno objects leak the full resolved path; text reads only (binary reads kill the bridge transport).
+- `file_bridge_write` **working** — Both hiutils fileWrite and fetcher fetchFile write as uid 314 into /APPS and the jsservice.basic package dirs; four benign markers verified by readback; findings/03.
+- `root` **achieved** — Session root verified over SSH: /proc/self/status Uid 0, CapEff 0000003fffffffff (no id binary on this build). Boot-persistent via the native rc.d/rc.local otaTest.sh hook: cold-boot verified 2026-12-22, hook fired 6.09 s into boot, SSH back at ~29 s uptime unattended; findings/04-05.
 <!-- INVENTORY_DETAIL:END -->
 
 ## Community reports awaiting details
